@@ -1,0 +1,41 @@
+{
+ "_doc": "Pořadí levelů. comingSoon = jen zamčený slot v menu.",
+ "worlds": [
+  {
+   "id": "w1",
+   "nameKey": "ui.world1",
+   "levels": [
+    {
+     "id": "w1-l1",
+     "file": "w1-l1.json"
+    },
+    {
+     "id": "w1-l2",
+     "teaches": "water",
+     "file": "w1-l2.json"
+    },
+    {
+     "id": "w1-l3",
+     "teaches": "paintcan",
+     "file": "w1-l3.json"
+    },
+    {
+     "id": "w1-l4",
+     "comingSoon": true,
+     "teaches": "cable_live"
+    },
+    {
+     "id": "w1-l5",
+     "comingSoon": true,
+     "teaches": "paintcan"
+    }
+   ]
+  }
+ ],
+ "hidden": [
+  {
+   "id": "lab",
+   "file": "lab.json"
+  }
+ ]
+}

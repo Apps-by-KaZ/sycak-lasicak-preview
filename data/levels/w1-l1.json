@@ -1,0 +1,410 @@
+{
+  "id": "w1-l1",
+  "world": 1,
+  "index": 1,
+  "_doc": "Souřadnice jsou v buňkách mřížky 45 x 80 (buňka = 12 px, plátno 540 x 960). Viz docs/LEVEL_DESIGN.md",
+  "background": "bg_garden",
+  "surfaceRow": 28,
+  "fill": "soil",
+  "terrain": [
+    {
+      "m": "roots",
+      "blob": [
+        10,
+        49,
+        10,
+        5
+      ],
+      "seed": 0,
+      "rough": 0.32
+    },
+    {
+      "m": "roots",
+      "line": [
+        5,
+        45,
+        2,
+        39,
+        1
+      ]
+    },
+    {
+      "m": "roots",
+      "line": [
+        16,
+        45,
+        24,
+        40,
+        1
+      ]
+    },
+    {
+      "m": "roots",
+      "line": [
+        18,
+        51,
+        26,
+        53,
+        1
+      ]
+    },
+    {
+      "m": "roots",
+      "line": [
+        3,
+        53,
+        1,
+        55,
+        1
+      ]
+    },
+    {
+      "m": "roots",
+      "line": [
+        27,
+        33,
+        33,
+        30,
+        1
+      ]
+    },
+    {
+      "m": "roots",
+      "line": [
+        24,
+        34,
+        20,
+        31,
+        1
+      ]
+    },
+    {
+      "m": "roots",
+      "blob": [
+        27,
+        33,
+        4,
+        2
+      ],
+      "seed": 1.31,
+      "rough": 0.32
+    },
+    {
+      "m": "roots",
+      "blob": [
+        42,
+        37,
+        4,
+        3
+      ],
+      "seed": 2.62,
+      "rough": 0.32
+    },
+    {
+      "m": "stone",
+      "circle": [
+        21,
+        37,
+        2.6
+      ],
+      "seed": 3.93,
+      "rough": 0.28
+    },
+    {
+      "m": "stone",
+      "circle": [
+        3,
+        33,
+        2
+      ],
+      "seed": 5.24,
+      "rough": 0.28
+    },
+    {
+      "m": "stone",
+      "rect": [
+        0,
+        56,
+        31,
+        3
+      ],
+      "seed": 6.550000000000001,
+      "rough": 0.8
+    },
+    {
+      "m": "stone",
+      "circle": [
+        30,
+        57,
+        2.8
+      ],
+      "seed": 7.86,
+      "rough": 0.28
+    },
+    {
+      "m": "stone",
+      "circle": [
+        12,
+        55,
+        2
+      ],
+      "seed": 9.17,
+      "rough": 0.28
+    },
+    {
+      "m": "stone",
+      "circle": [
+        24,
+        59,
+        1.8
+      ],
+      "seed": 10.48,
+      "rough": 0.28
+    },
+    {
+      "m": "stone",
+      "rect": [
+        15,
+        65,
+        17,
+        2
+      ],
+      "seed": 11.790000000000001,
+      "rough": 0.8
+    },
+    {
+      "m": "stone",
+      "circle": [
+        15,
+        66,
+        1.8
+      ],
+      "seed": 13.100000000000001,
+      "rough": 0.28
+    },
+    {
+      "m": "stone",
+      "rect": [
+        30,
+        65,
+        3,
+        12
+      ],
+      "seed": 14.41
+    },
+    {
+      "m": "stone",
+      "circle": [
+        40,
+        70,
+        3.2
+      ],
+      "seed": 15.72,
+      "rough": 0.28
+    },
+    {
+      "m": "bedrock",
+      "rect": [
+        0,
+        77,
+        45,
+        3
+      ],
+      "seed": 17.03
+    },
+    {
+      "m": "tunnel",
+      "blob": [
+        23,
+        72,
+        4.5,
+        2.4
+      ],
+      "seed": 18.34
+    },
+    {
+      "m": "tunnel",
+      "blob": [
+        6,
+        67,
+        2.6,
+        1.8
+      ],
+      "seed": 19.650000000000002
+    },
+    {
+      "m": "tunnel",
+      "blob": [
+        13,
+        38,
+        1.8,
+        1.5
+      ],
+      "seed": 20.96
+    }
+  ],
+  "hero": {
+    "x": 6,
+    "y": 26
+  },
+  "entities": [
+    {
+      "id": "f1",
+      "type": "fluff",
+      "x": 13,
+      "y": 38
+    },
+    {
+      "id": "f2",
+      "type": "fluff",
+      "x": 8,
+      "y": 50
+    },
+    {
+      "id": "f3",
+      "type": "fluff",
+      "x": 6,
+      "y": 67
+    },
+    {
+      "id": "food",
+      "type": "food",
+      "x": 38,
+      "y": 47
+    },
+    {
+      "id": "b1",
+      "type": "boulder",
+      "x": 38,
+      "y": 42
+    },
+    {
+      "id": "nest",
+      "type": "nest",
+      "x": 23,
+      "y": 72
+    }
+  ],
+  "goals": {
+    "fluff": 3,
+    "food": 1
+  },
+  "teeth": {
+    "budget": 19,
+    "par": 16
+  },
+  "intros": [
+    {
+      "el": "controls",
+      "on": "start",
+      "target": "hero"
+    },
+    {
+      "el": "fluff",
+      "on": "near",
+      "id": "f1",
+      "dist": 140,
+      "target": "f1"
+    },
+    {
+      "el": "soil",
+      "on": "event",
+      "name": "firstChew",
+      "target": "hero"
+    },
+    {
+      "el": "roots",
+      "on": "nearMat",
+      "mat": "roots",
+      "dist": 34,
+      "target": "mat"
+    },
+    {
+      "el": "boulder",
+      "on": "near",
+      "id": "b1",
+      "dist": 120,
+      "target": "b1"
+    },
+    {
+      "el": "food",
+      "on": "near",
+      "id": "food",
+      "dist": 110,
+      "target": "food"
+    },
+    {
+      "el": "stone",
+      "on": "nearMat",
+      "mat": "stone",
+      "dist": 30,
+      "target": "mat"
+    },
+    {
+      "el": "nest",
+      "on": "near",
+      "id": "nest",
+      "dist": 150,
+      "target": "nest"
+    }
+  ],
+  "solution": [
+    [
+      12,
+      36
+    ],
+    [
+      12,
+      43
+    ],
+    [
+      8,
+      49
+    ],
+    [
+      13,
+      46
+    ],
+    [
+      22,
+      42
+    ],
+    [
+      33,
+      46
+    ],
+    [
+      36,
+      47
+    ],
+    [
+      40,
+      52
+    ],
+    [
+      40,
+      61
+    ],
+    [
+      20,
+      62
+    ],
+    [
+      7,
+      63
+    ],
+    [
+      6,
+      66
+    ],
+    [
+      9,
+      71
+    ],
+    [
+      21,
+      72
+    ]
+  ],
+  "layout": "garden_header"
+}

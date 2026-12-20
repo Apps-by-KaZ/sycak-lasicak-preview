@@ -1,0 +1,307 @@
+{
+ "_doc": "Sdílený katalog prvků. Materiály = buňky mřížky, entities = objekty v levelu, info = co se ukáže v bublině (texty v locale/*.json pod el.<id>).",
+ "materials": [
+  {
+   "id": "air",
+   "open": true
+  },
+  {
+   "id": "tunnel",
+   "open": true
+  },
+  {
+   "id": "soil",
+   "chewable": true,
+   "hardness": 1.5,
+   "cost": 1,
+   "texture": "tex_soil",
+   "ink": "#140b05",
+   "info": "soil",
+   "lift": "rgb(80,50,28)"
+  },
+  {
+   "id": "roots",
+   "chewable": true,
+   "hardness": 3.6,
+   "cost": 3,
+   "texture": "tex_roots",
+   "ink": "#120803",
+   "info": "roots",
+   "lift": "rgb(30,14,4)",
+   "tint": "rgba(90,40,10,0.18)",
+   "texScale": 0.6
+  },
+  {
+   "id": "stone",
+   "chewable": false,
+   "frenzyChewable": true,
+   "hardness": 2.4,
+   "cost": 0,
+   "texture": "tex_stone",
+   "ink": "#05050a",
+   "info": "stone",
+   "lift": "rgb(30,30,36)",
+   "texScale": 0.8
+  },
+  {
+   "id": "metal",
+   "chewable": false,
+   "frenzyChewable": true,
+   "hardness": 2.6,
+   "cost": 0,
+   "texture": "tex_stone",
+   "tint": "rgba(70,110,160,0.55)",
+   "ink": "#04060c",
+   "info": "metal",
+   "lift": "rgb(30,40,60)"
+  },
+  {
+   "id": "cable",
+   "chewable": true,
+   "hardness": 2.2,
+   "cost": 2,
+   "texture": "tex_roots",
+   "tint": "rgba(40,140,60,0.6)",
+   "ink": "#031005",
+   "passableWith": "vd41",
+   "info": "cable",
+   "lift": "rgb(10,40,14)"
+  },
+  {
+   "id": "cable_live",
+   "chewable": true,
+   "hardness": 2,
+   "cost": 2,
+   "live": true,
+   "texture": "tex_roots",
+   "tint": "rgba(255,200,0,0.55)",
+   "ink": "#140f00",
+   "info": "cable_live",
+   "lift": "rgb(60,50,0)"
+  },
+  {
+   "id": "pinbar",
+   "chewable": false,
+   "frenzyChewable": false,
+   "texture": "tex_stone",
+   "tint": "rgba(180,180,200,0.6)",
+   "ink": "#000",
+   "info": "pin"
+  },
+  {
+   "id": "bedrock",
+   "chewable": false,
+   "frenzyChewable": false,
+   "texture": "tex_stone",
+   "tint": "rgba(0,0,0,0.45)",
+   "ink": "#000",
+   "info": "stone"
+  }
+ ],
+ "entities": {
+  "fluff": {
+   "radius": 14,
+   "sprite": "fluff",
+   "h": 56,
+   "goal": "fluff",
+   "glow": "rgba(255,255,230,0.55)",
+   "info": "fluff"
+  },
+  "food": {
+   "radius": 14,
+   "sprite": "food",
+   "w": 64,
+   "goal": "food",
+   "glow": "rgba(255,170,60,0.45)",
+   "info": "food"
+  },
+  "nest": {
+   "radius": 18,
+   "sprite": "nest",
+   "w": 80,
+   "finish": true,
+   "glow": "rgba(255,230,0,0.35)",
+   "info": "nest"
+  },
+  "boulder": {
+   "radius": 22,
+   "sprite": "boulder",
+   "solid": true,
+   "info": "boulder"
+  },
+  "coffee": {
+   "radius": 13,
+   "booster": "coffee",
+   "info": "coffee"
+  },
+  "vd41": {
+   "radius": 13,
+   "booster": "vd41",
+   "info": "vd41"
+  },
+  "gum": {
+   "radius": 12,
+   "item": "gum",
+   "info": "gum"
+  },
+  "paintcan": {
+   "radius": 18,
+   "sprite": "paintcan",
+   "w": 56,
+   "booster": "paintcan",
+   "glow": "rgba(255,43,214,0.45)",
+   "info": "paintcan"
+  },
+  "source": {
+   "radius": 12,
+   "info": "water"
+  },
+  "leak": {
+   "radius": 12,
+   "info": "leak"
+  },
+  "pin": {
+   "radius": 16,
+   "info": "pin"
+  },
+  "egg_basket": {
+   "radius": 24,
+   "sprite": "egg_basket",
+   "w": 116,
+   "glow": "rgba(255,220,100,0.35)",
+   "info": "egg_basket"
+  },
+  "pepa_bowl": {
+   "radius": 24,
+   "sprite": "pepa_bowl",
+   "w": 106,
+   "glow": "rgba(255,200,50,0.4)",
+   "info": "pepa_bowl"
+  }
+ },
+ "boosters": {
+  "coffee": {
+   "duration": 6,
+   "speedMul": 1.8,
+   "jitter": true
+  },
+  "vd41": {
+   "duration": 8,
+   "heroRadius": 3,
+   "passes": [
+    "cable"
+   ]
+  },
+  "paintcan": {
+   "duration": 8,
+   "chewAll": true,
+   "speedMul": 1.8,
+   "immuneHits": 1,
+   "fearless": true,
+   "comedown": 2.5,
+   "comedownMul": 0.5
+  }
+ },
+ "hero": {
+  "speed": 125,
+  "radius": 11,
+  "chewRadius": 15,
+  "drownTime": 2.5,
+  "teethUnit": 25
+ },
+ "info": {
+  "hero": {
+   "kind": "hero"
+  },
+  "controls": {
+   "kind": "help"
+  },
+  "soil": {
+   "kind": "material"
+  },
+  "roots": {
+   "kind": "material"
+  },
+  "stone": {
+   "kind": "material"
+  },
+  "metal": {
+   "kind": "terrain"
+  },
+  "cable": {
+   "kind": "material"
+  },
+  "cable_live": {
+   "kind": "hazard"
+  },
+  "water": {
+   "kind": "hazard"
+  },
+  "leak": {
+   "kind": "hazard"
+  },
+  "gas": {
+   "kind": "hazard"
+  },
+  "fire": {
+   "kind": "hazard"
+  },
+  "fluff": {
+   "kind": "goal"
+  },
+  "food": {
+   "kind": "goal"
+  },
+  "nest": {
+   "kind": "goal"
+  },
+  "boulder": {
+   "kind": "hazard"
+  },
+  "coffee": {
+   "kind": "booster"
+  },
+  "vd41": {
+   "kind": "booster"
+  },
+  "gum": {
+   "kind": "booster"
+  },
+  "paintcan": {
+   "kind": "booster"
+  },
+  "pin": {
+   "kind": "mechanism"
+  },
+  "ui_teeth": {
+   "kind": "ui"
+  },
+  "ui_goals": {
+   "kind": "ui"
+  },
+  "ui_restart": {
+   "kind": "ui"
+  },
+  "ui_mute": {
+   "kind": "ui"
+  },
+  "ui_menu": {
+   "kind": "ui"
+  },
+  "path": {
+   "kind": "help"
+  },
+  "hose": {
+   "kind": "hazard"
+  },
+  "pumpkin": {
+   "kind": "goal"
+  },
+  "egg_basket": {
+   "kind": "goal"
+  },
+  "pepa_bowl": {
+   "kind": "goal"
+  }
+ }
+}

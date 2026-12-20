@@ -1,0 +1,179 @@
+{
+ "id": "lab",
+ "world": 0,
+ "index": 0,
+ "hidden": true,
+ "background": "bg_garden",
+ "surfaceRow": 28,
+ "fill": "soil",
+ "terrain": [
+  {
+   "m": "tunnel",
+   "rect": [
+    2,
+    30,
+    14,
+    4
+   ]
+  },
+  {
+   "m": "pinbar",
+   "rect": [
+    16,
+    30,
+    1,
+    4
+   ]
+  },
+  {
+   "m": "tunnel",
+   "rect": [
+    17,
+    30,
+    10,
+    3
+   ]
+  },
+  {
+   "m": "metal",
+   "rect": [
+    0,
+    40,
+    45,
+    3
+   ]
+  },
+  {
+   "m": "stone",
+   "rect": [
+    0,
+    50,
+    22,
+    3
+   ]
+  },
+  {
+   "m": "stone",
+   "rect": [
+    23,
+    50,
+    22,
+    3
+   ]
+  },
+  {
+   "m": "cable",
+   "rect": [
+    30,
+    56,
+    3,
+    8
+   ]
+  },
+  {
+   "m": "cable_live",
+   "line": [
+    5,
+    62,
+    20,
+    62,
+    1
+   ]
+  },
+  {
+   "m": "tunnel",
+   "rect": [
+    4,
+    60,
+    18,
+    2
+   ]
+  },
+  {
+   "m": "bedrock",
+   "rect": [
+    0,
+    77,
+    45,
+    3
+   ]
+  }
+ ],
+ "hero": {
+  "x": 22,
+  "y": 26
+ },
+ "entities": [
+  {
+   "id": "src",
+   "type": "source",
+   "x": 4,
+   "y": 31,
+   "rate": 4
+  },
+  {
+   "id": "pin1",
+   "type": "pin",
+   "x": 16,
+   "y": 32,
+   "rect": [
+    16,
+    30,
+    1,
+    4
+   ]
+  },
+  {
+   "id": "c1",
+   "type": "coffee",
+   "x": 30,
+   "y": 36
+  },
+  {
+   "id": "p1",
+   "type": "paintcan",
+   "x": 38,
+   "y": 36
+  },
+  {
+   "id": "v1",
+   "type": "vd41",
+   "x": 20,
+   "y": 46
+  },
+  {
+   "id": "g1",
+   "type": "gum",
+   "x": 36,
+   "y": 46
+  },
+  {
+   "id": "lk",
+   "type": "leak",
+   "x": 40,
+   "y": 60,
+   "rate": 2
+  },
+  {
+   "id": "fl",
+   "type": "fluff",
+   "x": 25,
+   "y": 70
+  },
+  {
+   "id": "nest",
+   "type": "nest",
+   "x": 35,
+   "y": 72
+  }
+ ],
+ "goals": {
+  "fluff": 1
+ },
+ "teeth": {
+  "budget": 80,
+  "par": 40
+ },
+ "intros": [],
+ "layout": "garden_header"
+}

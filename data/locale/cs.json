@@ -1,0 +1,483 @@
+{
+  "hero": {
+    "alias": "Syčák lasičák",
+    "realName": "Pepa"
+  },
+  "ui": {
+    "play": "HRÁT",
+    "levels": "LEVELY",
+    "back": "ZPĚT",
+    "retry": "ZNOVU",
+    "menu": "MENU",
+    "next": "DALŠÍ LEVEL",
+    "ok": "Jasně, šéfe!",
+    "tapClose": "ťukni kamkoli",
+    "soon": "VÍCE LEVELŮ BRZY",
+    "soonText": "Další levely se zrovna prokousávají. Vydrž, zlato.",
+    "locked": "BRZY",
+    "world1": "SVĚT 1 · RODINNÝ DŮM",
+    "teeth": "Zuby",
+    "age": "Jen pro dospělé. Fakt.",
+    "win": "HNÍZDO HOTOVÝ!",
+    "fail": "PRŮŠVIH!",
+    "nextSoon": "Další level se teprve žvýká. Brzy!",
+    "subtitle": "SYČÁK LASIČÁK",
+    "tagline": "Prokouše se vším. Hlavně tvejma nervama.",
+    "teethUsed": "Spotřeba: {used} z {budget} zubů (3★ ≤ {par})",
+    "newIntro": "NOVINKA",
+    "info": "INFO",
+    "labels": {
+      "what": "Co to je",
+      "use": "Jak na to",
+      "behaves": "Chování",
+      "combo": "Kombo"
+    },
+    "holdTip": "Tip: podrž prst na čemkoli a řeknu ti, co to je.",
+    "level": "LEVEL",
+    "lastChanceTitle": "ZUBAŘSKÁ POHOTOVOST",
+    "lastChanceSub": "Došly zuby! Rychlá záplata, než se domácí vrátí.",
+    "lastChanceQuip": "Zuby v čudu! Ale než se domácí vrátí ze sklepa, pohotovost to zvládne zalátat.",
+    "lastChanceAd": "ZUBAŘSKÁ POHOTOVOST",
+    "lastChanceShop": "NOUZOVEJ CHRUP (+6 · 29 KČ)",
+    "lastChanceShopNote": "Bez reklam · Demo: +6 zubů na zkoušku pro tenhle pokus",
+    "lastChanceRetry": "ZKUSIT ZNOVA",
+    "lastChanceAdToast": "Otevírám Zubařskou pohotovost!",
+    "lastChanceShopToast": "Demo pohotovost: +6 zubů na zkoušku! Ostrý platby přes Stripe a Google Play zapneme před spuštěním.",
+    "prizeTag": "1. MÍSTO",
+    "prizeSub": "OKRESNÍ SOUTĚŽ",
+    "boosterTitle": "DOŠLA BARVA?",
+    "boosterSub": "Potřebuješ další dávku 8s turbo amoku?",
+    "boosterAd": "OTEVŘÍT PEPŮV ŠPAJZ",
+    "boosterShop": "PLECHOVKA BARVY (DEMO)",
+    "boosterBack": "ZPĚT",
+    "boosterAdToast": "Otevírám Pepův špajz!",
+    "boosterShopToast": "Demo plechovka: 8 vteřin turbo barvy, jedeš!",
+    "paintFlashBubble": "Hůů, to je jízda!",
+    "paintFlashBadge": "8 sekund TURBO ZUBY · Prokouše i plech!"
+  },
+  "levels": {
+    "w1-l1": {
+      "name": "Krtkův sklad",
+      "story": "Krtek si nahrabal chmýří. Krtek má smůlu."
+    },
+    "w1-l2": {
+      "name": "Žíznivá dýně",
+      "story": "Soutěžní dýně? Teď je to bytová jednotka."
+    },
+    "w1-l3": {
+      "name": "Vaječná loupež",
+      "story": "Čerstvá vajíčka přímo z kurníku. Stačí si pro ně sáhnout."
+    },
+    "w1-l4": {
+      "name": "Garáž: Zkrat"
+    },
+    "w1-l5": {
+      "name": "Sousedovo auto"
+    },
+    "lab": {
+      "name": "Laboratoř (test)",
+      "story": "Testovací pískoviště enginu. Hráči to neuvidí."
+    }
+  },
+  "el": {
+    "controls": {
+      "name": "Ovládání",
+      "what": "Táhni prstem, kudy má Syčák jít. On to prokouše. Ty se jen tvaříš důležitě. Na mobilu jde čára kousek nad prstem, ať ho nezakryješ.",
+      "use": "Čára = trasa. Nová čára přepíše starou, ťuknutí ho zastaví.",
+      "behaves": "Podrž prst na čemkoli (i na mně) a vyskočí info.",
+      "combo": "Cíl: všechno chmýří + žrádlo, pak hurá do hnízda."
+    },
+    "hero": {
+      "name": "Syčák lasičák",
+      "what": "Kuna skalní. Kriminálník. Kabel v puse místo cigára.",
+      "use": "Nakresli mu trasu, on jde a kouše.",
+      "behaves": "Měkké věci prokouše, tvrdé ne. Zatím.",
+      "combo": "Kafe, sprej a barva z něj dělají ještě horší existenci."
+    },
+    "path": {
+      "name": "Trasa",
+      "what": "Žlutá čára, kterou jsi nakreslila.",
+      "use": "Táhni prstem od kohokoli kamkoli.",
+      "behaves": "Syčák ji jede bod po bodu. Narazí na šutr? Zbytek zahodí a nadává."
+    },
+    "soil": {
+      "name": "Hlína",
+      "what": "Měkká zahradní hlína. Křupe a voní žížalama.",
+      "use": "Táhni přes ni trasu, Syčák ji prokouše.",
+      "behaves": "Stojí 1 zub za kousek (lišta Zuby nahoře). Kde ji vyžereš, zůstane tunel.",
+      "combo": "Tunelem pak poteče voda, spadne šutr nebo přijde průšvih."
+    },
+    "roots": {
+      "name": "Kořeny",
+      "what": "Staré kořeny sousedova ořechu. Tuhé jak jeho povaha.",
+      "use": "Dají se prokousat, ale pomalu.",
+      "behaves": "Žerou 3× víc zubů a Syčák v nich zpomalí. Obejít je bývá chytřejší.",
+      "combo": "Ušetřené zuby = víc hvězd."
+    },
+    "stone": {
+      "name": "Kámen",
+      "what": "Šutr. Tvrdý, šedý, nudný.",
+      "use": "Neprokoušeš. Obejdi ho.",
+      "behaves": "Zastaví Syčáka i trasu. Zuby si na něm nelámej, zubař nebere kuny.",
+      "combo": "Jednou na něj něco vymyslíme. Něco s výparama."
+    },
+    "metal": {
+      "name": "Rezavý plech",
+      "what": "Poctivé oplechování pod kurníkem. Normální zuby na něj nestačí.",
+      "behaves": "Obyčejný chrup se jen odrazí."
+    },
+    "boulder": {
+      "name": "Volný šutr",
+      "what": "Balvan, co drží jen díky hlíně pod sebou.",
+      "use": "Nepodhrabávej ho zespodu, pokud nechceš být placka.",
+      "behaves": "Vyžereš mu oporu a on se chvíli klepe. Pak sjede dolů tunelem a rozmázne, co je pod ním.",
+      "combo": "Spadlý šutr ucpe tunel. Někdy se to i hodí."
+    },
+    "fluff": {
+      "name": "Pampeliškové chmýří",
+      "what": "Materiál na luxusní hnízdo. Kradené chutná líp.",
+      "use": "Dojdi k němu a je tvoje.",
+      "behaves": "Musíš sebrat všechno chmýří v levelu, jinak se v hnízdě nevyspíš.",
+      "combo": "Voda z něj udělá kaši. To až příště."
+    },
+    "food": {
+      "name": "Psí buřt",
+      "what": "Buřt, co si sem zahrabal sousedovic pes. Teď je Syčákův.",
+      "use": "Dojdi k němu a sežer ho.",
+      "behaves": "Bez žrádla se do hnízda nejde. Zásady.",
+      "combo": "Pes to zjistí. Jeho problém."
+    },
+    "nest": {
+      "name": "Hnízdo",
+      "what": "Starý květináč. Brzy luxusní pampeliškové sídlo.",
+      "use": "Dojdi k němu, až máš všechno chmýří i žrádlo.",
+      "behaves": "Tady level končí a Syčák se zlověstně chechtá."
+    },
+    "water": {
+      "name": "Voda",
+      "what": "Voda. Jako sprcha, jen bez mýdla a bez souhlasu.",
+      "use": "Vykousej pod hadicí slepou jímku, ať voda odteče stranou.",
+      "behaves": "Teče gravitací dolů každou chodbou. Po 2,5 s ve vodě se Pepa utopí · a zatopená dýně je průšvih.",
+      "combo": "Nech vodu odtéct do boční kapsy dřív, než se prokoušeš k dýni."
+    },
+    "leak": {
+      "name": "Únik",
+      "what": "Díra v trubce. Teče z ní.",
+      "use": "Zalep ji žvýkačkou.",
+      "behaves": "Pořád přidává vodu (nebo plyn).",
+      "combo": "Žvýkačka = konec úniku."
+    },
+    "cable": {
+      "name": "Svazek kabelů",
+      "what": "Kabely bez proudu. Chroupají jak tyčinky.",
+      "use": "Prokousat, nebo s VD-41 proklouznout.",
+      "behaves": "Tužší než hlína, žere 2 zuby za kousek.",
+      "combo": "Ve sprejovém režimu jimi Syčák proklouzne zadarmo."
+    },
+    "cable_live": {
+      "name": "Živý kabel",
+      "what": "Kabel pod proudem. Jiskří a bzučí.",
+      "use": "Prokousnout jen když víš, co děláš.",
+      "behaves": "Kousnutí = zásah proudem (pokud nejsi v barevném šílenství).",
+      "combo": "Živý kabel + voda = elektrická louže. Plyn + jiskra = bum."
+    },
+    "gas": {
+      "name": "Plyn",
+      "what": "Neviditelný, smradlavý, výbušný.",
+      "use": "Zalep únik žvýkačkou a drž se dál od jisker.",
+      "behaves": "Stoupá nahoru a plní prostor.",
+      "combo": "Plyn + jiskra = výbuch a Syčák na orbitě."
+    },
+    "fire": {
+      "name": "Oheň",
+      "what": "Horký, oranžový, žere dřevo a kořeny.",
+      "use": "Uhas vodou, nebo počkej.",
+      "behaves": "Šíří se hořlavými materiály.",
+      "combo": "Oheň + voda = pára. Oheň + plyn = no nazdar."
+    },
+    "coffee": {
+      "name": "Kafové sedliny",
+      "what": "Lógr ze dna hrnku pana domácího.",
+      "use": "Sežer to a máš pár vteřin turbo.",
+      "behaves": "Rychlejší chůze i kousání, ale klepe se jak ratlík.",
+      "combo": "Kafe + barva = no, uvidíš."
+    },
+    "vd41": {
+      "name": "Sprej VD-41",
+      "what": "Mazací sprej. Úplně jiný než ten, na co myslíš.",
+      "use": "Seber ho a protáhneš se úzkou škvírou nebo svazkem kabelů.",
+      "behaves": "Pár vteřin je Syčák kluzký jak úhoř a hubený jak výplata.",
+      "combo": "Hořlavé. S ohněm opatrně."
+    },
+    "gum": {
+      "name": "Žvýkačka",
+      "what": "Rozžvýkaná žvýkačka z chodníku. Fuj. Užitečné fuj.",
+      "use": "Seber ji a dojdi k úniku. Syčák ho zalepí.",
+      "behaves": "Jedna žvýkačka, jedna díra.",
+      "combo": "Bez úniku plyn nebouchne. Logika."
+    },
+    "paintcan": {
+      "name": "Stará barva",
+      "what": "Pořádná syntetika z minulého století. Výpary zvedají morálku.",
+      "behaves": "8 vteřin turbo amoku: dvojnásobná rychlost a prokoušeš cokoliv."
+    },
+    "pin": {
+      "name": "Zarážka",
+      "what": "Kovová západka s okem. Drží pohromadě, co nemá utéct.",
+      "behaves": "Tahem nebo ťuknutím ji vytáhneš."
+    },
+    "ui_teeth": {
+      "name": "Zuby",
+      "what": "Kolik ještě unese chrup.",
+      "use": "Každý prokousaný kousek ubírá. Tvrdší materiál víc.",
+      "behaves": "Dojdou zuby = konec. Šetříš = víc hvězd."
+    },
+    "ui_goals": {
+      "name": "Cíle",
+      "what": "Co musíš sebrat, než půjdeš do hnízda.",
+      "use": "Číslo ukazuje, kolik máš a kolik je potřeba.",
+      "behaves": "Všechno splněno = hnízdo se rozzáří."
+    },
+    "ui_restart": {
+      "name": "Znovu",
+      "what": "Restart levelu.",
+      "use": "Ťukni, když to zvoráš. Nikdo to neviděl."
+    },
+    "ui_mute": {
+      "name": "Zvuk",
+      "what": "Vypne nebo zapne zvuk.",
+      "use": "Ťukni. Chechtání ale bude chybět."
+    },
+    "ui_menu": {
+      "name": "Menu",
+      "what": "Zpět na výběr levelů.",
+      "use": "Ťukni a utíkej."
+    },
+    "hose": {
+      "name": "Děravá hadice",
+      "what": "Zavlažovací hadice pana domácího. Kape jak sousedova trpělivost.",
+      "use": "Nejde překousnout ani ucpat · musíš jí vykopat odtokovou jímku.",
+      "behaves": "Pořád pouští vodu dolů do krtčí chodby.",
+      "combo": "Když jí podhrabeš kapsu hned pod ní, voda už neohrozí dýni."
+    },
+    "pumpkin": {
+      "name": "Soutěžní dýně",
+      "what": "Soutěžní dýně schovaná ve sklípku na zimu (1. místo v okresní soutěži). Teď je to Pepův zimní byt.",
+      "use": "Seber obě chmýří a vlez do dýně shora, dokud je suchá.",
+      "behaves": "Musí zůstat suchá! Když do ní pustíš vodu, z bytu je bazén.",
+      "combo": "Voda z hadice + svislá zkratka = zatopená dýně."
+    },
+    "egg_basket": {
+      "name": "Ošatka s vajíčky",
+      "what": "Plný košík čerstvých vajíček a nic netušící slepice.",
+      "behaves": "Když praskne dno, zlaté žloutky potečou dolů."
+    },
+    "pepa_bowl": {
+      "name": "Pepova miska",
+      "what": "Prázdná miska v pelíšku. Čeká na zlatou snídani.",
+      "behaves": "Musí do ní natéct čisté žloutky. Bez vody a bahna."
+    }
+  },
+  "quips": {
+    "start": [
+      "Tak co, šéfe? Kudy to pokousáme?",
+      "Krtek je v práci. Ideální chvíle."
+    ],
+    "chew": [
+      "Mňam. Hlína s příchutí krtka.",
+      "Křup křup. Jako chipsy, jen víc červů."
+    ],
+    "roots": [
+      "Kořeny. Jak žvýkat babiččin řízek.",
+      "Tohle je tužší než můj trestní rejstřík."
+    ],
+    "blocked_stone": [
+      "Šutr. Jsem kuna, ne zbíječka, ty génie.",
+      "Do šutru nekoušu. Mám jen jeden chrup."
+    ],
+    "blocked_boulder": [
+      "Balvan. Shora to nepůjde.",
+      "Ten šutr mi nic neudělal. Zatím."
+    ],
+    "blocked_sky": [
+      "Létat neumím. Zatím."
+    ],
+    "fluff": [
+      "Chmýříčko. Hnízdo jak z katalogu.",
+      "Další chmýří. Krtek pláče."
+    ],
+    "food": [
+      "Psí buřt. Pes pláče, já ne.",
+      "Buřt s hořčicí. Pes měl vkus."
+    ],
+    "boulderWobble": [
+      "Ehm... ten šutr se nějak hýbe.",
+      "Uhni, uhni, UHNI!"
+    ],
+    "boulderLand": [
+      "Bum. Ještě že jsem tam nebyl. Nebyl jsem tam, že ne?"
+    ],
+    "needGoals": [
+      "Bez chmýří a buřta si nelehnu. Mám standardy.",
+      "Hnízdo bez výbavy? Za koho mě máš?"
+    ],
+    "goalsDone": [
+      "Mám všechno. Teď do hnízda, kreténi ať závidí."
+    ],
+    "lowTeeth": [
+      "Zuby mi drkotaj. Šetři s tím.",
+      "Ještě chvíli a budu žvýkat dásněma."
+    ],
+    "coffee": [
+      "KAFE! Vidím zvuky!"
+    ],
+    "vd41": [
+      "Kluzkej jak politik."
+    ],
+    "gum": [
+      "Žvýkačka z chodníku. Luxus."
+    ],
+    "frenzy": [
+      "CHACHACHA! VŠECHNO JE MOJE!",
+      "Barva! BARVA! Já jsem BŮH TUNELŮ!"
+    ],
+    "comedown": [
+      "Ugh... kdo zhasnul?",
+      "Moje hlava. Moje nohy. Kde jsou moje nohy?"
+    ],
+    "cableGag": "Kabel? Jakej kabel? To je... no, designovej doplněk.",
+    "boulderNear": "Šutr. Vypadá těžce. Podezřele těžce.",
+    "win": "Hnízdo! A nikdo nic neviděl.",
+    "fail_squash": "Au. Ploché, ale stylové.",
+    "fail_teeth": "Moje zoubky...",
+    "fail_drown": "Blblbl...",
+    "fail_zap": "Bzzz. Křup.",
+    "l2_start": "Soutěžní dýně? Teď je to bytová jednotka.",
+    "l2_win": "1. místo v okresní soutěži. Pan domácí týden nechápe, proč jeho dýně chrápe.",
+    "water": "Voda. Jako sprcha, jen bez mýdla a bez souhlasu.",
+    "fail_flood": "Z bytu je bazén. A já nemám plavky.",
+    "l3_start": [
+      "Vajíčka z kurníku? Mňam. Jen ten plech bude oříšek."
+    ],
+    "l3_win": [
+      "Čerstvá vajíčka až do postele. Slepice můžou reklamovat u krtka."
+    ],
+    "blocked_metal": [
+      "Plech pod kurníkem? Chvíli, jdu si přivonět k té syntetice."
+    ],
+    "eggs_crack": [
+      "Křup! Snídaně jede expresním potrubím."
+    ],
+    "fail_mud_eggs": [
+      "Míchaná s bahnem? Nejsem žádný bažant."
+    ]
+  },
+  "fail": {
+    "squash": [
+      "Placka. Syčák placka. Příště podhrabávej s rozumem.",
+      "Šutr: 1, Syčák: 0."
+    ],
+    "teeth": [
+      "Zuby na kaši. Ještě že nejsme pojištění.",
+      "Bez zubů jsem jen chlupatá ponožka."
+    ],
+    "drown": [
+      "Plavat neumím. Vlastně jsem to nikdy nezkoušel. Teď už vím."
+    ],
+    "zap": [
+      "Usmaženej jak řízek. Voní to dobře, ale je to špatně."
+    ],
+    "flood": [
+      "Zatopená dýně! Z bytové jednotky je bazén."
+    ],
+    "mud_eggs": [
+      "Míchaná s bahnem? Nejsem žádný bažant."
+    ]
+  },
+  "winQuips": [
+    "Hnízdo hotový, sousedi v háji. CHACHACHA!",
+    "Další dokonalý zločin. Krtek to nerozdejchá.",
+    "Klid, nikdo nic neviděl. Hlavně krtek ne."
+  ],
+  "game": {
+    "title": "Syčák lasičák",
+    "titleLines": "SYČÁK|LASIČÁK"
+  },
+  "runner": {
+    "specialBadge": "SPECIÁLNÍ BONUSOVÝ LEVEL",
+    "title": "RYCHLÁ ZDRHAČKA",
+    "menuTitle": "SPECIÁL: RYCHLÁ ZDRHAČKA",
+    "menuSub": "Sbírej speciální body!  ·  Rekord: {best}  ·  ♥ {lives}/{max}",
+    "landlordBubble": "Stůj, ty chlupatej zmetku! Moje záhony!",
+    "pepaBubble": "Chyť si mě, strejdo!",
+    "howTitle": "JAK SE TO HRAJE",
+    "rule1": "Táhni prstem doleva/doprava (nebo šipkami) a vyhýbej se překážkám na trávníku.",
+    "rule2": "Sbírej speciální body: pampeliška +10 · vajíčko +25 · klobása +50.",
+    "rule3": "Běh se pořád zrychluje. Jedeš, dokud se Syčák nerozfláká!",
+    "goBtn": "ZDRHAT!",
+    "ptsShort": "b.",
+    "livesWord": "životů",
+    "bestLabel": "Rekord",
+    "scoreLabel": "Speciální body",
+    "newRecord": "NOVÝ REKORD!",
+    "paused": "PAUZA",
+    "resume": "POKRAČOVAT",
+    "bam": "PRÁSK!",
+    "crashedTitle": "ROZFLÁKNUTO!",
+    "retryBtn": "ZKUSIT ZNOVU (-1 ♥)",
+    "refillBtn": "DOPLNIT ŽIVOTY (DEMO)",
+    "noLivesTitle": "ZUBAŘSKÁ POHOTOVOST",
+    "noLivesText": "Došly životy a Pepa funí jak lokomotiva. Hoď mu plnou energii na večer, mrkni do Butiku nebo si je doplň v demu.",
+    "refillAdBtn": "ZUBAŘSKÁ POHOTOVOST",
+    "refillFreeBtn": "DOPLNIT ŽIVOTY (DEMO)",
+    "refillAdToast": "Otevírám Zubařskou pohotovost!",
+    "refillFreeToast": "Demo: +5 životů doplněno, můžeš zase zdrhat!",
+    "crash_gnome": "Sádrovej trpaslík dostal hlavou. Pepa taky.",
+    "crash_can": "Plechová konev! Zvoní mi v uších ještě teď.",
+    "crash_rake": "Klasický šlápnutí na hrábě. Kreslený klišé, co bolí.",
+    "crash_boulder": "Kámen tvrdší než moje ego. O fous.",
+    "crash_cat": "Spící kocour se probudil. Špatný nápad.",
+    "crash_mower": "Sekačka! Aspoň mám zadarmo letní sestřih."
+  },
+  "engine": {
+    "menuTitle": "PROTOTYP: VRSTVENÉ KABELY",
+    "menuSub": "Odkousávej kabely shora dolů · bez pořadí",
+    "hudProto": "MOTOR · PROTOTYP",
+    "hudBalanced": "Rovnováha: OK",
+    "hudTilted": "Pozor, nahýbá se!",
+    "hudDanger": "PADÁ TO!",
+    "gearboxTitle": "PŘEVODOVKA",
+    "nestLabel": "TEPLÝ PELÍŠEK",
+    "powerOn": "POD PROUDEM",
+    "powerOff": "ODPOJENO",
+    "alarmActive": "HLÍDÁ",
+    "alarmOff": "VYPNUTO",
+    "legendBadge": "PROTOTYP MECHANIKY · BEZ POŘADÍ",
+    "legendTitle": "CO JE CO V MOTORU",
+    "legLoadT": "Černé nosné kabely",
+    "legLoadD": "Drží těžkou převodovku v rovnováze. Překousnutí změní náklon!",
+    "legElecT": "Žluto-červené s jiskrami",
+    "legElecD": "Pod proudem z 12V baterie. U baterie je odpojovací uzel.",
+    "legAlarmT": "Fialovo-oranžový se sirénou",
+    "legAlarmD": "Kabel od autoalarmu. Pod proudem spustí poplach!",
+    "legNormT": "Modré a zelené hadice",
+    "legNormD": "Jen překážejí v cestě k teplému pelíšku u motoru.",
+    "goBtn": "JDU NA TO!",
+    "quipPowerOff": "Cvak! 12 voltů zhaslo. Teď si můžu vybrat menu.",
+    "quipTilt": "Skříp... drží to jen tak tak! Lepší to vyvážit.",
+    "quipBalanced": "Jako na vahách. Převodovka ani nehlesne!",
+    "quipFalling": "Jejda... ta rovnováha šla do kytek!",
+    "quipWinRun": "Cesta volná! Hupky dupky do teplíčka!",
+    "winTitle": "TEPLÝ PELÍŠEK!",
+    "winQuip": "Tady je jak v bavlnce. A pán zítra nenastartuje!",
+    "winStats": "Překousané kabely: {cut}  ·  Rovnováha: {bal}",
+    "balPerfect": "Perfektní!",
+    "balClose": "O fous!",
+    "failTitle_zap": "ELEKTRICKÁ RÁNA!",
+    "failQuip_zap": "Jau! Mám kožich jak kartáč na lahve.",
+    "failTitle_alarm": "POPLACH!",
+    "failQuip_alarm": "Siréna řve na celou ulici a pan domácí už běží!",
+    "failTitle_crush": "ROZPLÁCNUTO!",
+    "failQuip_crush": "Těžká převodovka vyhrála nad mojí fyzikou."
+  }
+}

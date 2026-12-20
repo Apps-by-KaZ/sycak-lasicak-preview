@@ -1,0 +1,227 @@
+{
+  "hero": {
+    "alias": "Sleazy Weasel",
+    "realName": "Pepa"
+  },
+  "ui": {
+    "play": "PLAY",
+    "levels": "LEVELS",
+    "back": "BACK",
+    "retry": "RETRY",
+    "menu": "MENU",
+    "next": "NEXT LEVEL",
+    "ok": "Got it, boss!",
+    "tapClose": "tap anywhere",
+    "soon": "MORE LEVELS SOON",
+    "soonText": "More levels are being chewed right now. Hang in there.",
+    "locked": "SOON",
+    "world1": "WORLD 1 · FAMILY HOUSE",
+    "teeth": "Teeth",
+    "age": "Adults only. Seriously.",
+    "win": "NEST DONE!",
+    "fail": "BUSTED!",
+    "nextSoon": "Next level is still being chewed. Soon!",
+    "subtitle": "SLEAZY WEASEL",
+    "tagline": "Chews through everything. Mostly your nerves.",
+    "teethUsed": "Used: {used} / {budget} teeth (3★ ≤ {par})",
+    "newIntro": "NEW",
+    "info": "INFO",
+    "labels": {
+      "what": "What",
+      "use": "How",
+      "behaves": "Behaviour",
+      "combo": "Combo"
+    },
+    "holdTip": "Tip: hold your finger on anything to see what it is.",
+    "level": "LEVEL",
+    "lastChanceTitle": "LAST CHANCE!",
+    "lastChanceSub": "Out of teeth! Keep chewing?",
+    "lastChanceQuip": "Out of teeth! The Dental ER can patch you up before the landlord gets back.",
+    "lastChanceAd": "DENTAL ER",
+    "lastChanceShop": "GOLDEN DENTURES (+15)",
+    "lastChanceShopNote": "Demo · Soon via Stripe / Google Play",
+    "lastChanceRetry": "TRY AGAIN",
+    "lastChanceAdToast": "Opening Dental ER!",
+    "lastChanceShopToast": "Golden Dentures demo: +15 teeth! (Soon via Stripe / Google Play)",
+    "prizeTag": "1ST PLACE",
+    "prizeSub": "COUNTY FAIR",
+    "boosterTitle": "OUT OF PAINT?",
+    "boosterSub": "Need another 8s burst of turbo frenzy?",
+    "boosterAd": "OPEN PEPA'S PANTRY",
+    "boosterShop": "PAINT PACK (DEMO)",
+    "boosterBack": "BACK",
+    "boosterAdToast": "Opening Pepa's Pantry!",
+    "boosterShopToast": "Paint Pack demo: 8s Paint Frenzy! (Soon via Stripe / Google Play)",
+    "paintFlashBubble": "Whoaa, what a ride!",
+    "paintFlashBadge": "8 sec TURBO TEETH · Chews right through metal!"
+  },
+  "levels": {
+    "w1-l1": {
+      "name": "Mole's Stash",
+      "story": "The mole hoarded dandelion fluff. Bad luck, mole."
+    },
+    "w1-l2": {
+      "name": "Thirsty Pumpkin",
+      "story": "Prize pumpkin? Now it's a studio apartment."
+    },
+    "w1-l3": {
+      "name": "Egg Heist",
+      "story": "Fresh eggs straight from the henhouse. Just reach up and grab them."
+    }
+  },
+  "game": {
+    "title": "Sleazy Weasel",
+    "titleLines": "SLEAZY|WEASEL"
+  },
+  "quips": {
+    "cableGag": "Cable? What cable? It is... uh, a fashion accessory.",
+    "boulderNear": "A rock. Looks heavy. Suspiciously heavy.",
+    "win": "Nest! And nobody saw a thing.",
+    "fail_squash": "Ow. Flat, but stylish.",
+    "fail_teeth": "My teeth...",
+    "fail_drown": "Blub blub...",
+    "fail_zap": "Bzzz. Crunch.",
+    "l2_start": "Prize pumpkin? Now it's a studio apartment.",
+    "l2_win": "1st place at the county fair. The landlord still wonders why his pumpkin snores.",
+    "water": "Water. Like a shower, just without soap or consent.",
+    "fail_flood": "My studio flat is now a swimming pool.",
+    "l3_start": "Fresh eggs upstairs? Just need to get past that metal floor.",
+    "l3_win": "Breakfast in bed. The hens can file a complaint with the mole.",
+    "blocked_metal": "Sheet metal? Hold on, let me go sniff some vintage paint.",
+    "eggs_crack": "Crack! Breakfast coming down the express chute.",
+    "fail_mud_eggs": "Scrambled with mud? I'm not a pheasant."
+  },
+  "el": {
+    "water": {
+      "name": "Water",
+      "what": "Water. Like a shower, just without soap or consent.",
+      "use": "Dig a blind catch-basin under the hose so the water drains away safely.",
+      "behaves": "Flows down every tunnel by gravity. 2.5s underwater drowns him — and flooding the pumpkin ruins the nest.",
+      "combo": "Drain the hose into a side pocket before chewing toward the pumpkin."
+    },
+    "hose": {
+      "name": "Leaky Hose",
+      "what": "The landlord's garden irrigation hose. Dripping nonstop.",
+      "use": "Can't chew or plug it — dig a catch-basin underneath to divert it.",
+      "behaves": "Continuously streams water into the mole tunnel below.",
+      "combo": "A deep side pocket right beneath it keeps the pumpkin bone dry."
+    },
+    "pumpkin": {
+      "name": "Prize Pumpkin",
+      "what": "Prize pumpkin stashed in the cellar for winter (1st place, county fair). Now it's Pepa's winter flat.",
+      "use": "Grab both dandelion fluffs and enter the pumpkin from above while dry.",
+      "behaves": "Must stay dry! Let water pour in and your new flat becomes a pool.",
+      "combo": "Skipping the catch-basin floods the pumpkin."
+    },
+    "pin": {
+      "name": "Pull-Pin",
+      "what": "A heavy metal pin with a ring handle. Holds back whatever shouldn't move.",
+      "behaves": "Pull or tap it to slide it out."
+    },
+    "metal": {
+      "name": "Rusty Sheet Metal",
+      "what": "Heavy henhouse plating. Regular teeth won't even scratch it.",
+      "behaves": "Normal chompers just bounce right off."
+    },
+    "paintcan": {
+      "name": "Old Paint Can",
+      "what": "Vintage industrial fumes. Highly questionable, wildly effective.",
+      "behaves": "8 seconds of turbo frenzy: double speed and chew through anything."
+    },
+    "egg_basket": {
+      "name": "Egg Basket",
+      "what": "A wicker basket full of fresh eggs and one clueless hen.",
+      "behaves": "Break through underneath and golden yolks pour down."
+    },
+    "pepa_bowl": {
+      "name": "Pepa's Bowl",
+      "what": "An empty bowl in the lair waiting for breakfast.",
+      "behaves": "Fill it with clean golden yolks. No water allowed."
+    }
+  },
+  "fail": {
+    "flood": [
+      "Flooded pumpkin! Your studio apartment is now a swimming pool."
+    ],
+    "mud_eggs": [
+      "Scrambled with mud? I'm not a pheasant."
+    ]
+  },
+  "runner": {
+    "specialBadge": "SPECIAL BONUS LEVEL",
+    "title": "GARDEN SPRINT",
+    "menuTitle": "SPECIAL: GARDEN SPRINT",
+    "menuSub": "Grab special points!  ·  Best: {best}  ·  ♥ {lives}/{max}",
+    "landlordBubble": "Stop, you furry menace! My flowerbeds!",
+    "pepaBubble": "Catch me if you can, gramps!",
+    "howTitle": "HOW TO PLAY",
+    "rule1": "Drag left/right (or use arrow keys) to dodge lawn obstacles.",
+    "rule2": "Collect special points: dandelion +10 · egg +25 · sausage +50.",
+    "rule3": "Speed ramps up forever — run until the weasel wipes out!",
+    "goBtn": "RUN!",
+    "ptsShort": "pts",
+    "livesWord": "lives",
+    "bestLabel": "Best",
+    "scoreLabel": "Special Points",
+    "newRecord": "NEW RECORD!",
+    "paused": "PAUSED",
+    "resume": "RESUME",
+    "bam": "WHAM!",
+    "crashedTitle": "WIPED OUT!",
+    "retryBtn": "TRY AGAIN (-1 ♥)",
+    "refillBtn": "REFILL LIVES (DEMO)",
+    "noLivesTitle": "OUT OF LIVES!",
+    "noLivesText": "Pepa's paws need a breather. Refill 5 lives and sprint again!",
+    "refillAdBtn": "DENTAL ER",
+    "refillFreeBtn": "FREE DEMO REFILL",
+    "refillAdToast": "Opening Dental ER!",
+    "refillFreeToast": "Demo bonus: +5 lives refilled!",
+    "crash_gnome": "Headbutted a garden gnome. Both of us lost.",
+    "crash_can": "Metal watering can! My ears are still ringing.",
+    "crash_rake": "Stepped right on a rake. Classic cartoon pain.",
+    "crash_boulder": "Rock harder than my ego. Barely.",
+    "crash_cat": "Woke up the sleeping cat. Bad life choice.",
+    "crash_mower": "Lawnmower! At least the summer trim was free."
+  },
+  "engine": {
+    "menuTitle": "PROTOTYPE: LAYERED CABLES",
+    "menuSub": "Chew layered cables top to bottom · unnumbered",
+    "hudProto": "ENGINE · PROTOTYPE",
+    "hudBalanced": "Balance: OK",
+    "hudTilted": "Watch the tilt!",
+    "hudDanger": "DROPPING!",
+    "gearboxTitle": "GEARBOX",
+    "nestLabel": "WARM NOOK",
+    "powerOn": "LIVE 12V",
+    "powerOff": "POWER OFF",
+    "alarmActive": "ARMED",
+    "alarmOff": "DISARMED",
+    "legendBadge": "MECHANIC PROTOTYPE · UNNUMBERED",
+    "legendTitle": "WHAT'S UNDER THE HOOD",
+    "legLoadT": "Black Load Cables",
+    "legLoadD": "Hold the heavy gearbox in balance. Cutting one shifts the tilt!",
+    "legElecT": "Yellow-Red Sparking",
+    "legElecD": "Live from the 12V battery. There is a disconnect node by the battery.",
+    "legAlarmT": "Purple-Orange Siren",
+    "legAlarmD": "Car alarm wire. Triggers a loud siren if cut while live!",
+    "legNormT": "Blue & Green Hoses",
+    "legNormD": "Just blocking the way to the warm nook.",
+    "goBtn": "LET'S GNAW!",
+    "quipPowerOff": "Click! Power's out. Now everything's on the menu.",
+    "quipTilt": "Creak... holding by a thread! Better balance it out.",
+    "quipBalanced": "Perfectly balanced. That gearbox isn't going anywhere!",
+    "quipFalling": "Uh oh... gravity just won!",
+    "quipWinRun": "Path clear! Straight into the cozy warmth!",
+    "winTitle": "COZY NEST!",
+    "winQuip": "Warm as toast. And the owner isn't driving anywhere tomorrow!",
+    "winStats": "Cables chewed: {cut}  ·  Balance: {bal}",
+    "balPerfect": "Perfect!",
+    "balClose": "Close call!",
+    "failTitle_zap": "ZAPPED!",
+    "failQuip_zap": "Ouch! My fur looks like a bottle brush.",
+    "failTitle_alarm": "CAR ALARM!",
+    "failQuip_alarm": "Siren waking the whole street — homeowner incoming!",
+    "failTitle_crush": "SQUASHED!",
+    "failQuip_crush": "Heavy gearbox beats weasel physics."
+  }
+}
