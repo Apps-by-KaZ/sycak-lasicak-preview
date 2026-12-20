@@ -1,6 +1,6 @@
 // Celostránková "Karta Pepy" · doplňky, dílna na zuby, špajz, trofeje & hlášky a 100% bezreklamní butik
-import { W, H } from './const.js?v=20261220e';
-import { FONT_T, FONT_B, INK, PAPER, NEON_Y, rr, wrap, hit, comicText, button, roundBtn, grimeRR } from './ui.js?v=20261220e';
+import { W, H } from './const.js?v=20261220f';
+import { FONT_T, FONT_B, INK, PAPER, NEON_Y, rr, wrap, hit, comicText, button, roundBtn, grimeRR } from './ui.js?v=20261220f';
 
 const GOLD = '#f2c14e';
 const GOLD_DIM = '#b58b32';

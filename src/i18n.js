@@ -1,6 +1,6 @@
 let dict = {}, fallback = {};
 export async function loadLocale(code) {
-  const get = async (c) => (await fetch('data/locale/' + c + '.json?v=20261220e', { cache: 'no-store' })).json();
+  const get = async (c) => (await fetch('data/locale/' + c + '.json?v=20261220f', { cache: 'no-store' })).json();
   fallback = await get('cs');
   dict = code === 'cs' ? fallback : await get(code).catch(() => fallback);
 }
