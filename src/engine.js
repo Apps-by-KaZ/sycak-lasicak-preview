@@ -1,7 +1,7 @@
 // Vrstvené odkousávání kabelů v motoru · Mohutné kovové pacičky + 3 záludné díly · Syčák lasičák
-import { W, H } from './const.js?v=20261220f';
-import { t } from './i18n.js?v=20261220f';
-import { FONT_T, FONT_B, INK, PAPER, NEON_Y, NEON_M, rr, wrap, hit, comicText, button, roundBtn, grimeRR, star, tooth } from './ui.js?v=20261220f';
+import { W, H } from './const.js?v=20261220g';
+import { t } from './i18n.js?v=20261220g';
+import { FONT_T, FONT_B, INK, PAPER, NEON_Y, NEON_M, rr, wrap, hit, comicText, button, roundBtn, grimeRR, star, tooth } from './ui.js?v=20261220g';
 
 function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
 

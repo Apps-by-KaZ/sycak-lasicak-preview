@@ -1,6 +1,6 @@
 // Pure simulation: grid of materials, cellular water, boulders, hero movement + chewing, goals.
 // No drawing here; the renderer reads world.carves / world.events.
-import { CELL, COLS, ROWS, W, H, HUD_H, cx } from './const.js?v=20261220f';
+import { CELL, COLS, ROWS, W, H, HUD_H, cx } from './const.js?v=20261220g';
 
 const FOLLOW_GAIN = 16;     // 1/s: speed = distance-to-target * gain (capped at chew speed)
 const FOLLOW_DEADZONE = 3.5; // px: closer than this = standing at the target

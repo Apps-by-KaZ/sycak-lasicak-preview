@@ -1,12 +1,12 @@
 // Special Bonus Level: "Rychlá zdrhačka" (Garden Sprint) — AAA Comic-Book Garden Chase!
-import { W, H, HUD_H } from './const.js?v=20261220f';
-import { t } from './i18n.js?v=20261220f';
-import { FONT_T, FONT_B, INK, PAPER, NEON_Y, NEON_M, rr, wrap, hit, comicText, button, roundBtn, grimeRR } from './ui.js?v=20261220f';
-import { Garden3DRenderer } from './runner3d.js?v=20261220f';
+import { W, H, HUD_H } from './const.js?v=20261220g';
+import { t } from './i18n.js?v=20261220g';
+import { FONT_T, FONT_B, INK, PAPER, NEON_Y, NEON_M, rr, wrap, hit, comicText, button, roundBtn, grimeRR } from './ui.js?v=20261220g';
+import { Garden3DRenderer } from './runner3d.js?v=20261220g';
 
 const HORIZON = 248;
 const START_SPEED = 0.19; // Calm, inviting start with huge room to accelerate!
-const DRAG_SENS = 1.42;   // Ultra-snappy 1.42x relative thumb movement, 0ms latency, 0 inertia
+const DRAG_SENS = 1.0;    // Exact 1:1 pixel-for-pixel thumb movement, 0ms latency, 0 inertia
 const PEPA_SPAN = 220;    // Foreground lawn half-span for Pepa screen X (aligned 1:1 with proj!)
 const PLAYER_Y = 835;
 const OB_TYPES = ['gnome', 'can', 'boulder', 'cat', 'mower'];
@@ -18,14 +18,14 @@ const ITEM_TYPES = [
 
 // Procedural repeating garden journey segments: curves + surface changes (lawn, pebble path, wooden deck)
 const TRACK_SEGMENTS = [
-  { len: 18, curve: 0.0,  surface: 'lawn' },
-  { len: 34, curve: 1.05, surface: 'pebble' },
-  { len: 32, curve: -1.1, surface: 'lawn' },
-  { len: 28, curve: 0.85, surface: 'deck' },
-  { len: 36, curve: -1.2, surface: 'pebble' },
-  { len: 26, curve: 0.0,  surface: 'lawn' },
-  { len: 34, curve: 1.25, surface: 'lawn' },
-  { len: 30, curve: -0.9, surface: 'deck' },
+  { len: 24, curve: 0.0,   surface: 'lawn' },
+  { len: 34, curve: 0.18,  surface: 'pebble' },
+  { len: 32, curve: -0.18, surface: 'lawn' },
+  { len: 28, curve: 0.14,  surface: 'deck' },
+  { len: 36, curve: -0.20, surface: 'pebble' },
+  { len: 26, curve: 0.0,   surface: 'lawn' },
+  { len: 34, curve: 0.20,  surface: 'lawn' },
+  { len: 30, curve: -0.15, surface: 'deck' },
 ];
 const TRACK_TOTAL_LEN = TRACK_SEGMENTS.reduce((s, g) => s + g.len, 0);
 
@@ -353,11 +353,11 @@ export class GardenRunner {
     const dx = p.x - this.lastDragX;
     this.lastDragX = p.x;
     if (dx === 0) return;
-    // Instant 1:1 relative finger movement (ZERO lerp, ZERO inertia!)
-    this.px = Math.max(-0.82, Math.min(0.82, this.px + (dx / 235) * DRAG_SENS));
-    this.tilt = Math.max(-0.22, Math.min(0.22, dx * 0.016));
+    // Exact 1:1 pixel-to-Pepa finger tracking (move finger N px -> Pepa moves N px, ZERO inertia!)
+    this.px = Math.max(-0.82, Math.min(0.82, this.px + (dx / PEPA_SPAN) * DRAG_SENS));
+    this.tilt = Math.max(-0.14, Math.min(0.14, dx * 0.01));
   }
-  onUp() { this.dragging = false; this.lastDragX = null; }
+  onUp() { this.dragging = false; this.lastDragX = null; this.tilt = 0; }
   onKey(ev, down) {
     if (ev.key === 'ArrowLeft' || ev.key === 'a' || ev.key === 'A') this.keys.left = down;
     if (ev.key === 'ArrowRight' || ev.key === 'd' || ev.key === 'D') this.keys.right = down;
@@ -368,13 +368,24 @@ export class GardenRunner {
   }
   // ---------- RENDER ----------
   draw(ctx) {
-    if (this.phase === 'intro') return this.drawIntro(ctx);
+    if (this.phase === 'intro') {
+      if (this.gl) this.gl.setVisible(false);
+      return this.drawIntro(ctx);
+    }
+    ctx.clearRect(0, 0, W, H);
     ctx.save();
+    let sx = 0, sy = 0;
     if (this.shake > 0) {
-      ctx.translate((Math.random() - 0.5) * this.shake * 18, (Math.random() - 0.5) * this.shake * 18);
+      sx = (Math.random() - 0.5) * this.shake * 18;
+      sy = (Math.random() - 0.5) * this.shake * 18;
+      ctx.translate(sx, sy);
     }
     const gl = this.ensure3D();
     if (gl) {
+      gl.setVisible(true);
+      if (gl.isDomLayer) {
+        gl.canvas.style.transform = this.shake > 0 ? `translate(${(sx * 0.5).toFixed(1)}px,${(sy * 0.5).toFixed(1)}px)` : '';
+      }
       gl.render({
         t: this.t,
         scroll: this.scroll,
@@ -386,7 +397,7 @@ export class GardenRunner {
         crashedObj: this.crashedObj,
         phase: this.phase,
       });
-      ctx.drawImage(gl.canvas, 0, 0, W, H);
+      if (!gl.isDomLayer) ctx.drawImage(gl.canvas, 0, 0, W, H);
       // Draw floating glowing "+10/+25/+50" badges cleanly above collectibles in screen space
       this.drawItemBadges(ctx);
     } else {
@@ -1138,7 +1149,7 @@ export class GardenRunner {
     const bob = this.phase === 'play' ? Math.abs(Math.sin(this.runPhase)) * 13 : 0;
     // Natural slight lean into turns + snappy steering tilt (purely visual, 0 effect on px!)
     const lean = this.tilt + this.curve * 0.055;
-    const py = H + 18 - bob;
+    const py = H + 34 - bob;
 
     ctx.save();
     // Ground shadow directly beneath Pepa

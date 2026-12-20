@@ -1,5 +1,5 @@
 // Painterly renderer: textured terrain masks, 3D carved tunnels with inked rims & AO, metaball fluids, lighting, particles.
-import { CELL, COLS, ROWS, W, H, S, cx } from './const.js?v=20261220f';
+import { CELL, COLS, ROWS, W, H, S, cx } from './const.js?v=20261220g';
 
 const FW = COLS * 4, FH = ROWS * 4, FS = 4; // 180x320 fluid metaball buffer (4px per cell, 3x upscale to 540x960)
 

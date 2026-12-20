@@ -3,7 +3,7 @@
 // stepping stones, fireflies, and 720 swaying 3D grass blades that physically part around Pepa!
 import * as THREE from '../vendor/three.module.min.js';
 
-const VER = '20261220f';
+const VER = '20261220g';
 const PATH_HALF = 2.05;
 const WORLD_Z_NEAR = -0.35;
 const WORLD_Z_SPAN = 56;
@@ -13,7 +13,7 @@ const LOOP_LEN = 68;
 // At worldZ >= 0 (Pepa's collision plane), curveOffset === 0 so 1:1 touch controls & pixel hitboxes stay exact.
 export function curveOffset(worldZ, curve) {
   const d = Math.max(0, -worldZ) / 52;
-  return curve * d * d * 17;
+  return curve * d * d * 2.2;
 }
 
 export function normZToWorldZ(zNorm) {
@@ -166,28 +166,33 @@ export class Garden3DRenderer {
     this.failed = false;
 
     try {
-      this.canvas = document.createElement('canvas');
+      const domGl = document.getElementById('runner-gl');
+      this.canvas = domGl || document.createElement('canvas');
+      this.isDomLayer = !!domGl;
       this.renderer = new THREE.WebGLRenderer({
         canvas: this.canvas,
-        antialias: true,
+        antialias: false,
         alpha: false,
         powerPreference: 'high-performance',
-        preserveDrawingBuffer: true,
+        preserveDrawingBuffer: false,
       });
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       this.renderer.setPixelRatio(dpr);
       this.renderer.setSize(logicalW, logicalH, false);
+      this.renderer.shadowMap.enabled = false;
       this.renderer.outputColorSpace = THREE.SRGBColorSpace;
       this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      this.renderer.toneMappingExposure = 1.2;
+      this.renderer.toneMappingExposure = 1.24;
 
       this.scene = new THREE.Scene();
       this.scene.background = new THREE.Color(0x141333);
-      this.scene.fog = new THREE.FogExp2(0x1c173c, 0.0215);
+      this.scene.fog = new THREE.FogExp2(0x1c173c, 0.0175);
 
-      this.camera = new THREE.PerspectiveCamera(60, logicalW / logicalH, 0.25, 135);
-      this.camera.position.set(0, 3.1, 6.2);
-      this.camera.lookAt(0, 1.65, -20);
+      // Natural 48° FOV (no fisheye edge distortion), perched slightly behind & above Pepa's ears for clear forward view!
+      this.camera = new THREE.PerspectiveCamera(48, logicalW / logicalH, 0.25, 135);
+      this.camera.position.set(0, 3.85, 6.1);
+      this.camera.lookAt(0, 1.05, -24);
+      this.camera.rotation.z = 0;
       this.camera.updateMatrixWorld();
 
       this._buildLighting();
@@ -219,14 +224,8 @@ export class Garden3DRenderer {
     duskFill.position.set(8, 10, -45);
     this.scene.add(duskFill);
 
-    // 3 warm golden PointLights attached to the sparse solitary garden lanterns (no driveway tunnel!)
+    // Warm golden ambient boost instead of 3 costly per-pixel PointLights (lantern glow sprites remain lush!)
     this.lanternLights = [];
-    for (let i = 0; i < 3; i++) {
-      const pl = new THREE.PointLight(0xffb648, 11, 18, 1.35);
-      pl.position.set(0, 2.2, -15 - i * 18);
-      this.scene.add(pl);
-      this.lanternLights.push(pl);
-    }
   }
 
   _loadTextures() {
@@ -327,16 +326,21 @@ export class Garden3DRenderer {
   }
 
   _buildTerrain() {
-    // ONE continuous, lush, wide evening garden lawn from edge to edge (NO straight driveway strip!)
-    const segX = 24, segZ = 58;
+    // ONE continuous, lush, wide evening garden lawn — baked static mounds ONCE (0 per-frame vertex uploads!)
+    const segX = 12, segZ = 16;
     this.meadowGeo = new THREE.PlaneGeometry(40, 84, segX, segZ);
     this.meadowGeo.rotateX(-Math.PI / 2);
-    this.meadowBasePos = new Float32Array(this.meadowGeo.attributes.position.array);
-    const meadowMat = new THREE.MeshStandardMaterial({
+    const mAttr = this.meadowGeo.attributes.position;
+    for (let i = 0; i < mAttr.count; i++) {
+      const bx = mAttr.getX(i);
+      const bank = Math.max(0, Math.abs(bx) - PATH_HALF - 0.8);
+      const hillY = bank > 0 ? Math.min(2.2, Math.pow(bank * 0.24, 1.38)) : 0;
+      mAttr.setY(i, hillY);
+    }
+    this.meadowGeo.computeVertexNormals();
+    const meadowMat = new THREE.MeshLambertMaterial({
       map: this.texGrass,
-      roughness: 0.9,
-      metalness: 0.03,
-      color: 0xd0ecd8,
+      color: 0xd8f2df,
     });
     this.meadowMesh = new THREE.Mesh(this.meadowGeo, meadowMat);
     this.meadowMesh.position.set(0, -0.02, -37);
@@ -348,18 +352,17 @@ export class Garden3DRenderer {
     this.steppingStones = [];
     const stoneGeo = new THREE.CylinderGeometry(0.55, 0.62, 0.09, 9);
     const stoneMats = [
-      new THREE.MeshStandardMaterial({ color: 0x8f887d, roughness: 0.82 }),
-      new THREE.MeshStandardMaterial({ color: 0xa49b8d, roughness: 0.78 }),
-      new THREE.MeshStandardMaterial({ color: 0x76726a, roughness: 0.88 }),
+      new THREE.MeshLambertMaterial({ color: 0x8f887d }),
+      new THREE.MeshLambertMaterial({ color: 0xa49b8d }),
+      new THREE.MeshLambertMaterial({ color: 0x76726a }),
     ];
     const patchGeo = new THREE.PlaneGeometry(2.6, 2.2);
     patchGeo.rotateX(-Math.PI / 2);
-    const patchMat = new THREE.MeshStandardMaterial({
+    const patchMat = new THREE.MeshLambertMaterial({
       map: this.texPebbles,
       alphaMap: this.texPatchAlpha,
       transparent: true,
       opacity: 0.85,
-      roughness: 0.82,
       depthWrite: false,
       color: 0xf5e2c6,
     });
@@ -398,23 +401,23 @@ export class Garden3DRenderer {
     this.gardenProps = [];
 
     // Shared painterly PBR materials
-    const woodPostMat = new THREE.MeshStandardMaterial({ color: 0x5d3d23, roughness: 0.88 });
-    const woodSlatMat = new THREE.MeshStandardMaterial({ color: 0x7a5130, roughness: 0.85 });
-    const woodLightMat = new THREE.MeshStandardMaterial({ color: 0x8f623c, roughness: 0.84 });
-    const barkMat = new THREE.MeshStandardMaterial({ color: 0x422b1a, roughness: 0.92 });
-    const canopyMat1 = new THREE.MeshStandardMaterial({ color: 0x163d2d, roughness: 0.9 });
-    const canopyMat2 = new THREE.MeshStandardMaterial({ color: 0x1f523a, roughness: 0.88 });
-    const bushMat1 = new THREE.MeshStandardMaterial({ color: 0x163e30, roughness: 0.92 });
-    const bushMat2 = new THREE.MeshStandardMaterial({ color: 0x21553c, roughness: 0.88 });
-    const blueFlMat = new THREE.MeshStandardMaterial({ color: 0x89b4ff, emissive: 0x1e326e, roughness: 0.75 });
-    const pinkFlMat = new THREE.MeshStandardMaterial({ color: 0xff9ad0, emissive: 0x52193a, roughness: 0.75 });
-    const sunPetalMat = new THREE.MeshStandardMaterial({ color: 0xffd23f, emissive: 0x4a3200, roughness: 0.7 });
-    const sunCoreMat = new THREE.MeshStandardMaterial({ color: 0x3b1e0a, roughness: 0.9 });
-    const ironMat = new THREE.MeshStandardMaterial({ color: 0x1d2029, roughness: 0.45, metalness: 0.65 });
+    const woodPostMat = new THREE.MeshLambertMaterial({ color: 0x5d3d23 });
+    const woodSlatMat = new THREE.MeshLambertMaterial({ color: 0x7a5130 });
+    const woodLightMat = new THREE.MeshLambertMaterial({ color: 0x8f623c });
+    const barkMat = new THREE.MeshLambertMaterial({ color: 0x422b1a });
+    const canopyMat1 = new THREE.MeshLambertMaterial({ color: 0x163d2d });
+    const canopyMat2 = new THREE.MeshLambertMaterial({ color: 0x1f523a });
+    const bushMat1 = new THREE.MeshLambertMaterial({ color: 0x163e30 });
+    const bushMat2 = new THREE.MeshLambertMaterial({ color: 0x21553c });
+    const blueFlMat = new THREE.MeshLambertMaterial({ color: 0x89b4ff, emissive: 0x1e326e });
+    const pinkFlMat = new THREE.MeshLambertMaterial({ color: 0xff9ad0, emissive: 0x52193a });
+    const sunPetalMat = new THREE.MeshLambertMaterial({ color: 0xffd23f, emissive: 0x4a3200 });
+    const sunCoreMat = new THREE.MeshLambertMaterial({ color: 0x3b1e0a });
+    const ironMat = new THREE.MeshLambertMaterial({ color: 0x1d2029 });
     const bulbMat = new THREE.MeshBasicMaterial({ color: 0xfff0a8 });
 
-    const bushGeo = new THREE.SphereGeometry(0.68, 14, 12);
-    const flowerGeo = new THREE.SphereGeometry(0.22, 10, 8);
+    const bushGeo = new THREE.SphereGeometry(0.68, 9, 7);
+    const flowerGeo = new THREE.SphereGeometry(0.22, 7, 6);
     const postGeo = new THREE.BoxGeometry(0.18, 1.35, 0.18);
     const slatGeo = new THREE.BoxGeometry(0.08, 1.15, 0.24);
     const railGeo = new THREE.BoxGeometry(0.07, 0.1, 5.2);
@@ -464,7 +467,7 @@ export class Garden3DRenderer {
         [side * 0.9, 3.45, -0.5, 1.3, canopyMat1],
         [-side * 0.4, 4.35, -0.2, 1.25, canopyMat2],
       ]) {
-        const c = new THREE.Mesh(new THREE.SphereGeometry(cr, 14, 12), cm);
+        const c = new THREE.Mesh(new THREE.SphereGeometry(cr, 10, 8), cm);
         c.scale.set(1.1, 0.85, 1.05);
         c.position.set(cx, cy, cz);
         g.add(c);
@@ -589,17 +592,16 @@ export class Garden3DRenderer {
     // 720 real 3D curved swaying grass blades:
     // - 460 tall lush blades along the garden borders & around bushes/fences
     // - 260 softer, lower playable-lawn blades scattered RIGHT ACROSS the open lawn so Pepa pushes through grass!
-    const count = 720;
+    const count = 260;
     const geo = makeCurvedGrassGeometry();
-    const mat = new THREE.MeshStandardMaterial({
+    const mat = new THREE.MeshLambertMaterial({
       vertexColors: true,
-      roughness: 0.75,
       side: THREE.DoubleSide,
     });
     this.grassMesh = new THREE.InstancedMesh(geo, mat, count);
     this.grassMeta = [];
     for (let i = 0; i < count; i++) {
-      const isCenterLawn = i >= 460;
+      const isCenterLawn = i >= 170;
       let xOff, scale;
       if (isCenterLawn) {
         // Scattered organically across the playable garden lawn (kept lower so obstacles pop clearly!)
@@ -624,7 +626,7 @@ export class Garden3DRenderer {
   }
 
   _buildFireflies() {
-    const count = 110;
+    const count = 56;
     const pos = new Float32Array(count * 3);
     this.fireflyMeta = [];
     for (let i = 0; i < count; i++) {
@@ -691,6 +693,18 @@ export class Garden3DRenderer {
     this._projVec = new THREE.Vector3();
   }
 
+  setVisible(v) {
+    if (this.isDomLayer) {
+      this.canvas.style.display = v ? 'block' : 'none';
+      if (!v) this.canvas.style.transform = '';
+    }
+  }
+
+  getRenderStats() {
+    const r = this.renderer.info.render;
+    return { calls: r.calls, triangles: r.triangles, isDomLayer: this.isDomLayer, fov: this.camera.fov };
+  }
+
   projectToScreen(zNorm, laneX, curve) {
     const wz = normZToWorldZ(zNorm);
     const wx = curveOffset(wz, curve) + laneX * (PATH_HALF * 0.94);
@@ -714,18 +728,7 @@ export class Garden3DRenderer {
     // 2. Scroll continuous lush garden grass texture
     this.texGrass.offset.y = -(scroll * 0.55);
 
-    // 3. Deform wide continuous 3D garden lawn along curveOffset(worldZ) with gentle outer garden mounds
-    const mAttr = this.meadowGeo.attributes.position;
-    const mBase = this.meadowBasePos;
-    for (let i = 0; i < mAttr.count; i++) {
-      const bx = mBase[i * 3];
-      const bz = mBase[i * 3 + 2];
-      const wz = bz - 37;
-      const bank = Math.max(0, Math.abs(bx) - PATH_HALF - 0.8);
-      const hillY = bank > 0 ? Math.min(2.2, Math.pow(bank * 0.24, 1.38)) : 0;
-      mAttr.setXYZ(i, bx + curveOffset(wz, curve), hillY, bz);
-    }
-    mAttr.needsUpdate = true;
+    // 3. Static baked meadow terrain (zero per-frame CPU vertex deformation!)
 
     const worldTravel = scroll * 5.6;
 
@@ -847,7 +850,7 @@ export class Garden3DRenderer {
       this.objPool[i].group.visible = false;
     }
 
-    this.camera.rotation.z = -curve * 0.045;
+    this.camera.rotation.z = 0;
     this.renderer.render(this.scene, this.camera);
   }
 }
