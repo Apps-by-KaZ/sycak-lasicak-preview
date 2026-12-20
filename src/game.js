@@ -1,14 +1,14 @@
-import { CONFIG } from './config.js?v=20261220g';
-import { hooks } from './hooks.js?v=20261220g';
-import { loadLocale, t } from './i18n.js?v=20261220g';
-import { Sfx } from './audio.js?v=20261220g';
-import { World } from './world.js?v=20261220g';
-import { Renderer } from './render.js?v=20261220g';
-import { GardenRunner } from './runner.js?v=20261220g';
-import { EnginePrototype } from './engine.js?v=20261220g';
-import { PepaCard, ensurePepaSave } from './pepa-card.js?v=20261220g';
-import { W, H, S, CELL, HUD_H } from './const.js?v=20261220g';
-import { FONT_T, FONT_B, INK, PAPER, NEON_Y, NEON_M, rr, wrap, hit, comicText, button, roundBtn, chrup, tooth, star, bubble, setGrime, grimeRR, dirtyText, speckles } from './ui.js?v=20261220g';
+import { CONFIG } from './config.js?v=20261220h';
+import { hooks } from './hooks.js?v=20261220h';
+import { loadLocale, t } from './i18n.js?v=20261220h';
+import { Sfx } from './audio.js?v=20261220h';
+import { World } from './world.js?v=20261220h';
+import { Renderer } from './render.js?v=20261220h';
+import { GardenRunner } from './runner.js?v=20261220h';
+import { EnginePrototype } from './engine.js?v=20261220h';
+import { PepaCard, ensurePepaSave } from './pepa-card.js?v=20261220h';
+import { W, H, S, CELL, HUD_H } from './const.js?v=20261220h';
+import { FONT_T, FONT_B, INK, PAPER, NEON_Y, NEON_M, rr, wrap, hit, comicText, button, roundBtn, chrup, tooth, star, bubble, setGrime, grimeRR, dirtyText, speckles } from './ui.js?v=20261220h';
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
@@ -34,9 +34,9 @@ async function boot() {
   loadSave(); sfx.setMuted(G.save.muted); sfx.preload();
   await loadLocale(CONFIG.locale);
   const imgs = {};
-  await Promise.all(IMG_LIST.map((n) => new Promise((res) => { const im = new Image(); im.onload = () => { imgs[n] = im; res(); }; im.onerror = () => { console.warn('missing image', n); res(); }; im.src = 'assets/img/' + n + (JPG.has(n) ? '.jpg' : '.png') + '?v=20261220g'; })));
+  await Promise.all(IMG_LIST.map((n) => new Promise((res) => { const im = new Image(); im.onload = () => { imgs[n] = im; res(); }; im.onerror = () => { console.warn('missing image', n); res(); }; im.src = 'assets/img/' + n + (JPG.has(n) ? '.jpg' : '.png') + '?v=20261220h'; })));
   for (const f of [new FontFace('Bangers', 'url(assets/fonts/Bangers-Regular.ttf)'), new FontFace('Comic Relief', 'url(assets/fonts/ComicRelief-Bold.ttf)', { weight: '700' }), new FontFace('Nunito', 'url(assets/fonts/Nunito.ttf)', { weight: '200 1000' })]) { try { document.fonts.add(await f.load()); } catch (e) { console.warn(e); } }
-  const json = async (p) => (await fetch(p + (p.includes('?') ? '&' : '?') + 'v=20261220g', { cache: 'no-store' })).json();
+  const json = async (p) => (await fetch(p + (p.includes('?') ? '&' : '?') + 'v=20261220h', { cache: 'no-store' })).json();
   const [catalog, index] = await Promise.all([json('data/elements.json'), json('data/levels/index.json')]);
   G.A = { imgs, catalog, index, json }; setGrime(imgs.tex_soil);
   G.renderer = new Renderer(canvas, G.A);
