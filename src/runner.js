@@ -1,8 +1,8 @@
 // Special Bonus Level: "Rychlá zdrhačka" (Garden Sprint) — AAA Comic-Book Garden Chase!
-import { W, H, HUD_H } from './const.js?v=20261220h';
-import { t } from './i18n.js?v=20261220h';
-import { FONT_T, FONT_B, INK, PAPER, NEON_Y, NEON_M, rr, wrap, hit, comicText, button, roundBtn, grimeRR } from './ui.js?v=20261220h';
-import { Garden3DRenderer } from './runner3d.js?v=20261220h';
+import { W, H, HUD_H } from './const.js?v=20261222a';
+import { t } from './i18n.js?v=20261222a';
+import { FONT_T, FONT_B, INK, PAPER, NEON_Y, NEON_M, rr, wrap, hit, comicText, button, roundBtn, grimeRR } from './ui.js?v=20261222a';
+import { Garden3DRenderer } from './runner3d.js?v=20261222a';
 
 const HORIZON = 248;
 const START_SPEED = 0.19; // Calm, inviting start with huge room to accelerate!
@@ -101,7 +101,7 @@ export class GardenRunner {
     this.t = 0;
     this.dist = 0;
     this.scroll = 0;
-    this.speed = START_SPEED; // Calm start (0.19), ramps continuously!
+    this.speed = START_SPEED * (this.variant === 'night' ? 1.4 : 1); // Calm start (0.19); night = faster start
     this.curve = 0;           // Active smoothed road curve (-1.3 .. +1.3)
     this.horizonX = 0;        // Parallax sky/horizon offset during curves
     this.surface = 'lawn';    // 'lawn' | 'pebble' | 'deck'
@@ -137,8 +137,10 @@ export class GardenRunner {
     if (gl) return gl.projectToScreen(z, lane, this.curve);
     return proj(z, lane, this.curve);
   }
-  openIntro() {
+  openIntro(variant = 'garden') {
+    this.variant = variant === 'night' ? 'night' : 'garden';
     this.ensure3D();
+    if (this.gl && this.gl.ready) this.gl.setNight(this.variant === 'night');
     this.resetRunState();
     this.phase = this.G.save.lives <= 0 ? 'nolives' : 'intro';
     this.sfx.music(null);
@@ -146,6 +148,7 @@ export class GardenRunner {
   startRun() {
     if (this.G.save.lives <= 0) { this.phase = 'nolives'; return; }
     this.ensure3D();
+    if (this.gl && this.gl.ready) this.gl.setNight(this.variant === 'night');
     this.resetRunState();
     this.phase = 'play';
     this.sfx.click();
@@ -188,9 +191,9 @@ export class GardenRunner {
     this.flash = 0.85;
     this.emit('crash', W / 2 + this.px * PEPA_SPAN, PLAYER_Y - 30, 32);
     this.G.save.lives = Math.max(0, (this.G.save.lives ?? 5) - 1);
-    this.lupAwarded = this.score;
+    this.lupAwarded = Math.round(this.score * (this.variant === 'night' ? 1.5 : 1));
     if (this.score > 0) {
-      this.G.save.lup = (this.G.save.lup || 0) + this.score;
+      this.G.save.lup = (this.G.save.lup || 0) + this.lupAwarded;
       try { localStorage.setItem('sycak_lup', String(this.G.save.lup)); } catch (_) {}
     }
     if (this.score > (this.G.save.runnerBest || 0)) {
@@ -265,7 +268,7 @@ export class GardenRunner {
           this.objs.push({ cat: 'ob', kind: OB_TYPES[(Math.random() * OB_TYPES.length) | 0], lane: lane2, z: 1.08, wob: Math.random() * 6.28 });
         }
       }
-      this.nextObT = Math.max(0.36, 1.52 - (this.speed - START_SPEED) * 0.85) * (0.82 + Math.random() * 0.36);
+      this.nextObT = Math.max(0.36, 1.52 - (this.speed - START_SPEED) * 0.85) * (0.82 + Math.random() * 0.36) * (this.variant === 'night' ? 0.76 : 1);
     }
     this.nextItemT -= dt;
     if (this.nextItemT <= 0) {
@@ -398,6 +401,7 @@ export class GardenRunner {
         phase: this.phase,
       });
       if (!gl.isDomLayer) ctx.drawImage(gl.canvas, 0, 0, W, H);
+      if (this.variant === 'night') this.drawFlashlight(ctx);
       // Draw floating glowing "+10/+25/+50" badges cleanly above collectibles in screen space
       this.drawItemBadges(ctx);
     } else {
@@ -421,6 +425,21 @@ export class GardenRunner {
     if (this.phase === 'crash') this.drawCrash(ctx);
     if (this.phase === 'nolives') this.drawNoLives(ctx);
   }
+  // Night: the landlord's flashlight cone sweeps the yard (2D overlay, no WebGL readback).
+  drawFlashlight(ctx) {
+    const t = this.t, ox = W / 2 + Math.sin(t * 0.9) * 150 + Math.sin(t * 2.3) * 30, oy = HORIZON + 20;
+    const ang = Math.sin(t * 1.3) * 0.35, len = 760, half = 0.24;
+    ctx.save();
+    ctx.fillStyle = 'rgba(2,4,18,0.30)'; ctx.fillRect(0, 0, W, H);
+    ctx.globalCompositeOperation = 'lighter';
+    const g = ctx.createRadialGradient(ox, oy, 6, ox, oy, len);
+    g.addColorStop(0, 'rgba(255,248,200,0.42)'); g.addColorStop(0.45, 'rgba(255,236,160,0.16)'); g.addColorStop(1, 'rgba(255,230,150,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(ox, oy);
+    const a0 = Math.PI / 2 + ang - half, a1 = Math.PI / 2 + ang + half;
+    ctx.lineTo(ox + Math.cos(a0) * len, oy + Math.sin(a0) * len); ctx.lineTo(ox + Math.cos(a1) * len, oy + Math.sin(a1) * len); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(255,250,220,0.9)'; ctx.beginPath(); ctx.arc(ox, oy, 5, 0, 6.3); ctx.fill();
+    ctx.restore();
+  }
   drawIntro(ctx) {
     const I = this.G.A.imgs;
     const bg = ctx.createLinearGradient(0, 0, 0, H);
@@ -428,7 +447,7 @@ export class GardenRunner {
     ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
 
     comicText(ctx, t('runner.specialBadge'), W / 2, 42, 22, NEON_M, INK, { lw: 5 });
-    comicText(ctx, t('runner.title'), W / 2, 82, 48, NEON_Y, INK, { shadow: NEON_M, lw: 9 });
+    comicText(ctx, t(this.variant === 'night' ? 'runner.nightTitle' : 'runner.title'), W / 2, 82, this.variant === 'night' ? 40 : 48, NEON_Y, INK, { shadow: NEON_M, lw: 9 });
 
     const ix = 24, iy = 114, iw = W - 48, ih = 368;
     ctx.save();
@@ -445,14 +464,14 @@ export class GardenRunner {
     ctx.beginPath(); ctx.moveTo(hbX + 115, hbY + hbH - 2); ctx.lineTo(hbX + 135, hbY + hbH + 18); ctx.lineTo(hbX + 150, hbY + hbH - 2);
     ctx.fillStyle = '#fff5d6'; ctx.fill(); ctx.stroke();
     ctx.fillStyle = '#a3001e'; ctx.font = '900 14.5px ' + FONT_B; ctx.textAlign = 'center';
-    const hLines = wrap(ctx, t('runner.landlordBubble'), hbW - 22);
+    const hLines = wrap(ctx, t(this.variant === 'night' ? 'runner.nightLandlord' : 'runner.landlordBubble'), hbW - 22);
     hLines.forEach((l, i) => ctx.fillText(l, hbX + hbW / 2, hbY + 26 + i * 20));
 
     const pbW = 210, pbH = 44, pbX = W - pbW - 36, pbY = iy + ih - 58;
     ctx.fillStyle = PAPER; rr(ctx, pbX, pbY, pbW, pbH, 14); ctx.fill();
     ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
     ctx.fillStyle = INK; ctx.font = '800 14.5px ' + FONT_B; ctx.textAlign = 'center';
-    ctx.fillText(t('runner.pepaBubble'), pbX + pbW / 2, pbY + 27);
+    ctx.fillText(t(this.variant === 'night' ? 'runner.nightPepa' : 'runner.pepaBubble'), pbX + pbW / 2, pbY + 27);
     ctx.restore();
 
     const rx = 26, ry = 502, rw = W - 52, rh = 248;
@@ -1344,6 +1363,7 @@ export class GardenRunner {
       best: this.G.save.runnerBest || 0,
       lives: this.G.save.lives ?? 5,
       speed: Number(this.speed.toFixed(3)),
+      variant: this.variant || 'garden',
       dist: Math.floor(this.dist),
       curve: Number(this.curve.toFixed(3)),
       surface: this.surface,

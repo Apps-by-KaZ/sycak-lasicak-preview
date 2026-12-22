@@ -3,7 +3,7 @@
 // stepping stones, fireflies, and 720 swaying 3D grass blades that physically part around Pepa!
 import * as THREE from '../vendor/three.module.min.js';
 
-const VER = '20261220h';
+const VER = '20261222a';
 const PATH_HALF = 2.05;
 const WORLD_Z_NEAR = -0.35;
 const WORLD_Z_SPAN = 56;
@@ -214,13 +214,13 @@ export class Garden3DRenderer {
 
   _buildLighting() {
     const hemi = new THREE.HemisphereLight(0x8eaaff, 0x263c2c, 1.15);
-    this.scene.add(hemi);
+    this.scene.add(hemi); this.hemi = hemi;
 
-    const moon = new THREE.DirectionalLight(0xc8ddff, 1.0);
+    const moon = new THREE.DirectionalLight(0xc8ddff, 1.0); this.moonLight = moon;
     moon.position.set(-14, 28, -18);
     this.scene.add(moon);
 
-    const duskFill = new THREE.DirectionalLight(0xffb873, 0.58);
+    const duskFill = new THREE.DirectionalLight(0xffb873, 0.58); this.duskFill = duskFill;
     duskFill.position.set(8, 10, -45);
     this.scene.add(duskFill);
 
@@ -691,6 +691,17 @@ export class Garden3DRenderer {
       this.objPool.push({ group: g, shadow, aura, sprite });
     }
     this._projVec = new THREE.Vector3();
+  }
+
+  // Night variant (Level 10): deep moonlit yard, colder fog, no warm dusk fill.
+  setNight(on) {
+    if (!this.ready || this.night === !!on) return; this.night = !!on;
+    this.scene.background = new THREE.Color(on ? 0x05071a : 0x141333);
+    this.scene.fog = new THREE.FogExp2(on ? 0x070b24 : 0x1c173c, on ? 0.024 : 0.0175);
+    if (this.hemi) this.hemi.intensity = on ? 0.62 : 1.15;
+    if (this.moonLight) { this.moonLight.intensity = on ? 1.25 : 1.0; this.moonLight.color.setHex(on ? 0xa8c4ff : 0xc8ddff); }
+    if (this.duskFill) this.duskFill.intensity = on ? 0.08 : 0.58;
+    this.renderer.toneMappingExposure = on ? 1.02 : 1.24;
   }
 
   setVisible(v) {

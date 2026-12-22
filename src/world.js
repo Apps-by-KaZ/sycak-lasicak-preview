@@ -1,6 +1,6 @@
 // Pure simulation: grid of materials, cellular water, boulders, hero movement + chewing, goals.
 // No drawing here; the renderer reads world.carves / world.events.
-import { CELL, COLS, ROWS, W, H, HUD_H, cx } from './const.js?v=20261220h';
+import { CELL, COLS, ROWS, W, H, HUD_H, cx } from './const.js?v=20261222a';
 
 const FOLLOW_GAIN = 16;     // 1/s: speed = distance-to-target * gain (capped at chew speed)
 const FOLLOW_DEADZONE = 3.5; // px: closer than this = standing at the target
@@ -85,6 +85,7 @@ export class World {
     this.stepYolk(); if (this.hasYolk) { this.stepYolk(); this.stepYolk(); }
     for (const e of this.entities) if (e.type === 'pin' && e.done && (e.pullAnim || 0) < 1) e.pullAnim = Math.min(1, (e.pullAnim || 0) + dt * 5.5);
     if (this.tick % 6 === 0) this.stepElectric();
+    if (this.tick % 4 === 0 && this.hasWater && this.mi.hot_pipe != null) this.stepSteam();
     this.stepHazards(dt);
   }
   stepEffects(dt) {
@@ -260,7 +261,7 @@ export class World {
         if (dd < h.r + 5) { const dOld = Math.hypot(ccx - h.x, ccy - h.y); if (!forMove || dd < dOld) { out.block = out.block || m.id; } }
         continue;
       }
-      if (dd <= R) { out.chew.push(j * COLS + i); out.maxHard = Math.max(out.maxHard, frenzy ? 0.8 : m.hardness); out.cost += frenzy ? 0 : m.cost; if (m.live) out.live = true; }
+      if (dd <= R) { out.chew.push(j * COLS + i); out.maxHard = Math.max(out.maxHard, frenzy ? (m.chewable ? m.hardness : 0.8) : m.hardness); out.cost += frenzy ? 0 : m.cost; if (m.live) out.live = true; }
     }
     return out;
   }
@@ -375,13 +376,40 @@ export class World {
   applyBooster(id, e) {
     const B = this.cat.boosters[id], h = this.hero;
     if (id === 'paintcan') { delete h.effects.comedown; h.immune = B.immuneHits || 0; h.effects.frenzy = B.duration; this.emit('frenzy', { x: e.x, y: e.y }); }
+    else if (id === 'vd41') { this.sprayVD41(e); }
     else { h.effects[id] = B.duration; this.emit(id, { x: e.x, y: e.y }); }
     this.emit('booster', { id, x: e.x, y: e.y });
+  }
+  // VD-41: one sniff of the spray loosens EVERY rusted hatch in the level (they fall open, held water is released).
+  sprayVD41(e) {
+    const B = this.cat.boosters.vd41 || {}, h = this.hero, id = this.mi.rust_hatch; const opened = [];
+    if (B.duration) h.effects.vd41 = B.duration;
+    if (id != null && (B.opens || []).includes('rust_hatch')) for (let p = 0; p < this.grid.length; p++) if (this.grid[p] === id) {
+      this.grid[p] = this.mi.tunnel; const x = cx(p % COLS), y = cx((p / COLS) | 0); this.carves.push({ x, y, r: 9, pin: true }); opened.push({ x, y });
+    }
+    this.vd41Used = true; this.hatchesOpened = opened.length;
+    this.emit('vd41', { x: e.x, y: e.y, hatches: opened.length });
+    if (opened.length) { const c = opened.reduce((a, o) => ({ x: a.x + o.x / opened.length, y: a.y + o.y / opened.length }), { x: 0, y: 0 }); this.emit('hatchOpen', { x: c.x, y: c.y, n: opened.length, cells: opened }); }
   }
   pullPin(e) {
     if (e.done || !e.rect) return false; const [x, y, w, hh] = e.rect;
     for (let j = y; j < y + hh; j++) for (let i = x; i < x + w; i++) if (this.mat(i, j).id === 'pinbar') { this.set(i, j, 'tunnel'); this.carves.push({ x: cx(i), y: cx(j), r: 9, pin: true }); }
     e.done = true; this.emit('pin', { x: e.x, y: e.y }); return true;
+  }
+  // Water touching a hot pipe turns to steam and cools that piece into a chewable cold pipe (the water is used up).
+  stepSteam() {
+    const hp = this.mi.hot_pipe, cp = this.mi.cold_pipe, w = this.water; let n = 0, sx = 0, sy = 0;
+    for (let p = 0; p < this.grid.length; p++) if (this.grid[p] === hp) {
+      const i = p % COLS, j = (p / COLS) | 0; let q = -1;
+      for (const d of [-COLS, -2 * COLS, -1, 1, COLS]) { const k = p + d; if (k < 0 || k >= w.length || (d === -1 && i === 0) || (d === 1 && i === COLS - 1)) continue; if (w[k] > 0.2 && this.isOpenIdx(k)) { q = k; break; } }
+      if (q < 0) continue;
+      w[q] = Math.max(0, w[q] - 1.0);
+      for (let a = i - 4; a <= i + 4; a++) if (a >= 0 && a < COLS && this.grid[j * COLS + a] === hp) { this.grid[j * COLS + a] = cp; n++; sx += cx(a); sy += cx(j); }
+    }
+    // freshly cooled pipe is still warm: water sitting on it keeps steaming away
+    for (let p = 0; p < this.grid.length; p++) if (this.grid[p] === cp) for (const d of [-COLS, -2 * COLS]) { const k = p + d; if (k >= 0 && w[k] > 0.02) { w[k] = Math.max(0, w[k] - 0.18); this._steamT = (this._steamT || 0) + 1; } }
+    if (this._steamT > 30) { this._steamT = 0; this.emit('steamHiss', {}); }
+    if (n) this.emit('steam', { x: sx / n, y: sy / n, n });
   }
   // ---------- water ----------
   stepWater() {
@@ -436,6 +464,13 @@ export class World {
   stepHazards(dt) {
     const h = this.hero; if (!h.alive) return;
     const wv = this.heroWater();
+    // Hot pipe (kotelna): touching it = roasted weasel. Paint-can immunity soaks exactly one touch.
+    if (this.mi.hot_pipe != null) {
+      const hp = this.mi.hot_pipe, rr = h.r + 3, i0 = Math.floor((h.x - rr) / CELL), i1 = Math.floor((h.x + rr) / CELL), j0 = Math.floor((h.y - rr) / CELL), j1 = Math.floor((h.y + rr) / CELL);
+      let hot = false;
+      for (let b = j0; b <= j1 && !hot; b++) for (let a = i0; a <= i1; a++) if (this.inb(a, b) && this.grid[b * COLS + a] === hp) { const dx = Math.max(Math.abs(cx(a) - h.x) - CELL / 2, 0), dy = Math.max(Math.abs(cx(b) - h.y) - CELL / 2, 0); if (dx * dx + dy * dy < rr * rr) { hot = true; break; } }
+      if (hot) { if (h.immune > 0 && !this._pipeSoaked) { h.immune--; this._pipeSoaked = true; this.emit('immuneHit'); } else if (!this._pipeSoaked || h.immune <= 0) { if (!this._pipeSoaked) return this.kill('burn'); } } else this._pipeSoaked = false;
+    }
     if (this.heroElec && wv > 0.15) { if (h.immune > 0) { h.immune--; this.emit('immuneHit'); } else return this.kill('zap'); }
     if (wv > 0.42) {
       if (h.wetT === 0) this.emit('waterEnter', { x: h.x, y: h.y });

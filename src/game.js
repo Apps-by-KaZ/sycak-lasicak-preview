@@ -1,14 +1,14 @@
-import { CONFIG } from './config.js?v=20261220h';
-import { hooks } from './hooks.js?v=20261220h';
-import { loadLocale, t } from './i18n.js?v=20261220h';
-import { Sfx } from './audio.js?v=20261220h';
-import { World } from './world.js?v=20261220h';
-import { Renderer } from './render.js?v=20261220h';
-import { GardenRunner } from './runner.js?v=20261220h';
-import { EnginePrototype } from './engine.js?v=20261220h';
-import { PepaCard, ensurePepaSave } from './pepa-card.js?v=20261220h';
-import { W, H, S, CELL, HUD_H } from './const.js?v=20261220h';
-import { FONT_T, FONT_B, INK, PAPER, NEON_Y, NEON_M, rr, wrap, hit, comicText, button, roundBtn, chrup, tooth, star, bubble, setGrime, grimeRR, dirtyText, speckles } from './ui.js?v=20261220h';
+import { CONFIG } from './config.js?v=20261222a';
+import { hooks } from './hooks.js?v=20261222a';
+import { loadLocale, t } from './i18n.js?v=20261222a';
+import { Sfx } from './audio.js?v=20261222a';
+import { World } from './world.js?v=20261222a';
+import { Renderer } from './render.js?v=20261222a';
+import { GardenRunner } from './runner.js?v=20261222a';
+import { EnginePrototype } from './engine.js?v=20261222a';
+import { PepaCard, ensurePepaSave } from './pepa-card.js?v=20261222a';
+import { W, H, S, CELL, HUD_H } from './const.js?v=20261222a';
+import { FONT_T, FONT_B, INK, PAPER, NEON_Y, NEON_M, rr, wrap, hit, comicText, button, roundBtn, chrup, tooth, star, bubble, setGrime, grimeRR, dirtyText, speckles } from './ui.js?v=20261222a';
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
@@ -34,9 +34,9 @@ async function boot() {
   loadSave(); sfx.setMuted(G.save.muted); sfx.preload();
   await loadLocale(CONFIG.locale);
   const imgs = {};
-  await Promise.all(IMG_LIST.map((n) => new Promise((res) => { const im = new Image(); im.onload = () => { imgs[n] = im; res(); }; im.onerror = () => { console.warn('missing image', n); res(); }; im.src = 'assets/img/' + n + (JPG.has(n) ? '.jpg' : '.png') + '?v=20261220h'; })));
+  await Promise.all(IMG_LIST.map((n) => new Promise((res) => { const im = new Image(); im.onload = () => { imgs[n] = im; res(); }; im.onerror = () => { console.warn('missing image', n); res(); }; im.src = 'assets/img/' + n + (JPG.has(n) ? '.jpg' : '.png') + '?v=20261222a'; })));
   for (const f of [new FontFace('Bangers', 'url(assets/fonts/Bangers-Regular.ttf)'), new FontFace('Comic Relief', 'url(assets/fonts/ComicRelief-Bold.ttf)', { weight: '700' }), new FontFace('Nunito', 'url(assets/fonts/Nunito.ttf)', { weight: '200 1000' })]) { try { document.fonts.add(await f.load()); } catch (e) { console.warn(e); } }
-  const json = async (p) => (await fetch(p + (p.includes('?') ? '&' : '?') + 'v=20261220h', { cache: 'no-store' })).json();
+  const json = async (p) => (await fetch(p + (p.includes('?') ? '&' : '?') + 'v=20261222a', { cache: 'no-store' })).json();
   const [catalog, index] = await Promise.all([json('data/elements.json'), json('data/levels/index.json')]);
   G.A = { imgs, catalog, index, json }; setGrime(imgs.tex_soil);
   G.renderer = new Renderer(canvas, G.A);
@@ -141,7 +141,7 @@ function handleEvents() {
         if (e.mats.some((m2) => m2 === 'stone' || m2 === 'metal')) R.emit('spark', m.x, m.y, 3);
         break; }
       case 'chewLive': sfx.spark(); R.emit('spark', e.x, e.y, 14); break;
-      case 'blocked': if (e.mat === 'metal') { sfx.clink(); quip('blocked_metal', true); sfx.vox('blocked'); } else { sfx.click(); if (e.mat === 'stone' || e.mat === 'bedrock') { quip('blocked_stone'); sfx.vox('blocked'); } else if (e.mat === 'boulder') { quip('blocked_boulder'); sfx.vox('blocked'); } else if (e.mat === 'sky') quip('blocked_sky'); } break;
+      case 'blocked': if (e.mat === 'metal') { sfx.clink(); quip('blocked_metal', true); sfx.vox('blocked'); } else if (e.mat === 'rust_hatch') { sfx.clink(); quip('blocked_hatch', true); } else if (e.mat === 'hot_pipe') { sfx.spark(); quip('blocked_pipe', true); } else { sfx.click(); if (e.mat === 'stone' || e.mat === 'bedrock') { quip('blocked_stone'); sfx.vox('blocked'); } else if (e.mat === 'boulder') { quip('blocked_boulder'); sfx.vox('blocked'); } else if (e.mat === 'sky') quip('blocked_sky'); } break;
       case 'collect': w.hero.gloat = 0.9; sfx.collect(); R.emit(e.type === 'fluff' ? 'fluff' : 'neon', e.x, e.y, 18); R.emit('neon', e.x, e.y, 8); quip(e.type === 'fluff' ? 'fluff' : 'food', true); sfx.vox(e.type === 'fluff' ? 'fluff' : 'food'); break;
       case 'goalsDone': quip('goalsDone', true); setTimeout(() => sfx.vox('goalsDone'), 380); break;
       case 'boulderWobble': sfx.rumble(); sfx.vox('boulderWobble'); R.shake = Math.max(R.shake, 0.25); quip('boulderWobble', true); R.emit('dust', e.x, e.y + 20, 4); break;
@@ -150,7 +150,8 @@ function handleEvents() {
       case 'needGoals': quip('needGoals', true); sfx.vox('blocked'); break;
       case 'lowTeeth': quip('lowTeeth', true); sfx.lowTeethCue(); break;
       case 'coffee': sfx.slurp(); quip('coffee', true); break;
-      case 'vd41': sfx.spark(); quip('vd41', true); break;
+      case 'vd41': if (sfx.hiss) sfx.hiss(); else sfx.spark(); R.emit('neon', e.x, e.y, 26); quip('vd41', true); break;
+      case 'steam': sfx.splash(); R.emit('dust', e.x, e.y, 16); quip('steam', true); break;
       case 'item': sfx.pop(); quip(e.item, true); break;
       case 'plug': sfx.pop(); break;
       case 'pin': sfx.pinPull(); break;
@@ -164,6 +165,7 @@ function handleEvents() {
       case 'waterEnter': sfx.splash(); quip('water'); break;
       case 'fail': G.resultT = 0; R.shake = 1;
         if (e.cause === 'squash') { sfx.splat(); setTimeout(() => sfx.failSting(), 300); setTimeout(() => sfx.vox('fail'), 550); }
+        else if (e.cause === 'burn') { sfx.spark(); R.emit('spark', e.x, e.y, 30); setTimeout(() => sfx.failSting(), 300); setTimeout(() => sfx.vox('fail'), 520); }
         else if (e.cause === 'zap') { sfx.zap(); R.emit('spark', e.x, e.y, 40); setTimeout(() => sfx.failSting(), 350); }
         else if (e.cause === 'flood' || e.cause === 'drown' || e.cause === 'mud_eggs') { sfx.splash(); setTimeout(() => sfx.failSting(), 250); setTimeout(() => sfx.vox('fail'), 480); }
         else if (e.cause === 'teeth') { sfx.failSting(); setTimeout(() => sfx.vox('fail'), 280); }
@@ -253,9 +255,8 @@ function onDown(p, ev) {
     if (hit(U.mute, p)) return toggleMute();
     if (U.pepaBtn && hit(U.pepaBtn, p)) { G.state = 'pepa'; G.pepaCard.open('tuning'); return; }
     if (U.supportBtn && hit(U.supportBtn, p)) { G.state = 'pepa'; G.pepaCard.open('boutique'); return; }
-    if (U.runnerBtn && hit(U.runnerBtn, p)) { sfx.click(); G.state = 'runner'; G.runner.openIntro(); return; }
     if (U.engineBtn && hit(U.engineBtn, p)) { sfx.click(); G.state = 'engine'; G.engine.reset(true); return; }
-    for (const c of U.cards || []) if (hit(c.r, p)) { sfx.click(); if (c.soon) { G.toast = { text: t('ui.soonText'), t: 0 }; } else startLevel(c.id); return; }
+    for (const c of U.cards || []) if (hit(c.r, p)) { sfx.click(); if (c.soon) { G.toast = { text: t('ui.soonText'), t: 0 }; } else if (c.runner) { G.state = 'runner'; G.runner.openIntro(c.runner); } else startLevel(c.id); return; }
     return;
   }
   if (G.state !== 'play') return;
@@ -304,7 +305,8 @@ function onDown(p, ev) {
       const all = G.A.index.worlds.flatMap((w2) => w2.levels);
       const cur = all.findIndex((l) => l.id === G.level.id);
       const nxt = cur >= 0 ? all[cur + 1] : null;
-      if (nxt && !nxt.comingSoon && nxt.file) startLevel(nxt.id);
+      if (nxt && nxt.type === 'runner') { G.result = null; G.state = 'runner'; G.runner.openIntro(nxt.variant || 'garden'); }
+      else if (nxt && !nxt.comingSoon && nxt.file) startLevel(nxt.id);
       else { G.state = 'select'; G.toast = { text: t('ui.nextSoon'), t: 0 }; }
     }
     else if (U.rSupport && hit(U.rSupport, p)) { sfx.click(); G.result = null; G.state = 'pepa'; G.pepaCard.open('boutique'); }
@@ -317,6 +319,7 @@ function onDown(p, ev) {
     return;
   }
   if (G.level && G.level.boosterBtn === 'paintcan' && U.boosterBtn && hit(U.boosterBtn, p)) { sfx.click(); G.boosterModal = { t: 0 }; return; }
+  if (U.vdBtn && hit(U.vdBtn, p)) { useVD41(); return; }
   const pinHit = G.world.entities.find((e) => e.type === 'pin' && !e.done && Math.hypot(e.x - p.x, e.y - p.y) < 34);
   if (pinHit) { G.pending = { kind: 'pin', pin: pinHit, p, timer: setTimeout(() => { if (G.pending && G.pending.pin === pinHit && !G.pending.pulled) { G.pending.info = true; openInfo('pin', { x: pinHit.x, y: pinHit.y }, false); } }, LONG) }; return; }
   const uiId = hudHit(p);
@@ -454,44 +457,29 @@ function drawSelect(dt) {
   ctx.save(); ctx.globalAlpha = 0.8; ctx.drawImage(speckles(), 0, 0, 540, 960); ctx.restore();
   menuParticles(dt);
   comicText(ctx, t('ui.world1'), W / 2, 118, 30, NEON_Y, INK, { shadow: NEON_M, lw: 6.5 });
-  const world = G.A.index.worlds[0]; const pos = [[150, 212], [390, 310], [165, 408], [385, 506], [170, 604]];
+  const world = G.A.index.worlds[0];
+  const pos = world.levels.map((l, i) => { const row = Math.floor(i / 2), col = row % 2 === 0 ? i % 2 : 1 - (i % 2); return [col ? 380 : 160, 196 + row * 102]; });
   ctx.save(); ctx.setLineDash([3, 10]); ctx.lineDashOffset = -tt * 30; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(255,230,0,0.7)'; ctx.lineCap = 'round'; ctx.beginPath();
   pos.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.stroke(); ctx.restore();
-  G.ui.cards = [];
+  G.ui.cards = []; G.ui.runnerBtn = null;
   world.levels.forEach((l, i) => {
-    const [x, y] = pos[i]; const soon = !!l.comingSoon; const sv = G.save.levels[l.id];
-    const r = { x: x - 60, y: y - 60, w: 120, h: 130 }; G.ui.cards.push({ r, id: l.id, soon });
-    ctx.save(); ctx.translate(x, y); if (!soon) ctx.scale(1 + Math.sin(tt * 3) * 0.03, 1 + Math.sin(tt * 3) * 0.03);
+    const [x, y] = pos[i]; const soon = !!l.comingSoon; const sv = G.save.levels[l.id]; const is3d = l.type === 'runner';
+    const r = { x: x - 52, y: y - 44, w: 104, h: 96 }; G.ui.cards.push({ r, id: l.id, soon, runner: is3d ? (l.variant || 'garden') : null });
+    if (is3d && !G.ui.runnerBtn) G.ui.runnerBtn = r;
+    ctx.save(); ctx.translate(x, y); ctx.scale(0.74, 0.74); if (!soon) ctx.scale(1 + Math.sin(tt * 3 + i) * 0.03, 1 + Math.sin(tt * 3 + i) * 0.03);
     ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.beginPath(); ctx.arc(4, 7, 46, 0, 6.3); ctx.fill();
-    const gg = ctx.createRadialGradient(-12, -14, 4, 0, 0, 48); if (soon) { gg.addColorStop(0, '#5d5560'); gg.addColorStop(1, '#2a2430'); } else { gg.addColorStop(0, '#fff36b'); gg.addColorStop(1, '#e09a00'); }
+    const gg = ctx.createRadialGradient(-12, -14, 4, 0, 0, 48);
+    if (soon) { gg.addColorStop(0, '#5d5560'); gg.addColorStop(1, '#2a2430'); } else if (is3d) { gg.addColorStop(0, l.variant === 'night' ? '#7fa8ff' : '#ff7be6'); gg.addColorStop(1, l.variant === 'night' ? '#1c2a7a' : '#a0107f'); } else { gg.addColorStop(0, '#fff36b'); gg.addColorStop(1, '#e09a00'); }
     ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(0, 0, 46, 0, 6.3); ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke();
-    if (!soon) { ctx.shadowColor = NEON_M; ctx.shadowBlur = 18; ctx.strokeStyle = NEON_M; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, 51, 0, 6.3); ctx.stroke(); ctx.shadowBlur = 0; }
+    if (!soon) { ctx.shadowColor = is3d ? NEON_Y : NEON_M; ctx.shadowBlur = 18; ctx.strokeStyle = is3d ? NEON_Y : NEON_M; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, 51, 0, 6.3); ctx.stroke(); ctx.shadowBlur = 0; }
     comicText(ctx, String(i + 1), 0, 2, 50, soon ? '#9a919c' : '#fff', INK, { lw: 8 });
-    if (soon) { ctx.fillStyle = '#1a141c'; rr(ctx, 14, 14, 26, 20, 4); ctx.fill(); ctx.strokeStyle = '#9a919c'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(27, 14, 7, 3.14, 0); ctx.stroke(); }
+    if (is3d) { ctx.fillStyle = NEON_Y; rr(ctx, 22, -54, 50, 28, 8); ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke(); comicText(ctx, '3D', 47, -39, 22, INK, NEON_Y, { lw: 2 }); }
     ctx.restore();
-    const name = t('levels.' + l.id + '.name');
-    comicText(ctx, name, x, y + 66, 22, soon ? '#b9b0bb' : '#fff', INK, { lw: 5 });
-    if (!soon) for (let k = 0; k < 3; k++) star(ctx, x - 26 + k * 26, y - 62, 10, sv && sv.stars > k);
-    else comicText(ctx, t('ui.locked'), x, y - 60, 18, NEON_M, INK, { lw: 4 });
+    if (!soon && !is3d) for (let k = 0; k < 3; k++) star(ctx, x - 17 + k * 17, y - 38, 7, sv && sv.stars > k);
   });
-  // Special endless runner button: SPECIÁL: RYCHLÁ ZDRHAČKA
-  const rb = { x: W / 2 - 222, y: 718, w: 444, h: 86 };
-  G.ui.runnerBtn = rb;
-  ctx.save();
-  const rPulse = 1 + Math.sin(tt * 3.8) * 0.016;
-  ctx.translate(W / 2, rb.y + rb.h / 2); ctx.rotate(-0.012); ctx.scale(rPulse, rPulse);
-  ctx.fillStyle = 'rgba(0,0,0,0.58)'; rr(ctx, -rb.w / 2 + 5, -rb.h / 2 + 7, rb.w, rb.h, 16); ctx.fill();
-  const rg = ctx.createLinearGradient(-rb.w / 2, -rb.h / 2, rb.w / 2, rb.h / 2);
-  rg.addColorStop(0, '#ff2bd6'); rg.addColorStop(0.55, '#c9129c'); rg.addColorStop(1, '#7a0a6e');
-  ctx.fillStyle = rg; rr(ctx, -rb.w / 2, -rb.h / 2, rb.w, rb.h, 16); ctx.fill();
-  ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke();
-  ctx.strokeStyle = NEON_Y; ctx.lineWidth = 2; rr(ctx, -rb.w / 2 + 5, -rb.h / 2 + 5, rb.w - 10, rb.h - 10, 12); ctx.stroke();
-  comicText(ctx, t('runner.menuTitle'), 0, -10, 29, NEON_Y, INK, { shadow: '#3a0030', lw: 6.5 });
-  ctx.font = '800 13px ' + FONT_B; ctx.fillStyle = '#fff'; ctx.textAlign = 'center';
-  ctx.fillText(t('runner.menuSub', { best: G.save.runnerBest || 0, lives: G.save.lives ?? 5, max: G.save.maxLives || 5 }), 0, 22);
-  ctx.restore();
+  world.levels.forEach((l, i) => { const [x, y] = pos[i]; comicText(ctx, t('levels.' + l.id + '.name'), x, y + 48, 17, l.comingSoon ? '#b9b0bb' : (l.type === 'runner' ? NEON_Y : '#fff'), INK, { lw: 4 }); });
   // Standalone prototype button (no level number / order): PROTOTYP: KABELOVÁ ROVNOVÁHA
-  const eb = { x: W / 2 - 222, y: 820, w: 444, h: 86 };
+  const eb = { x: W / 2 - 222, y: 728, w: 444, h: 86 };
   G.ui.engineBtn = eb;
   ctx.save();
   ctx.translate(W / 2, eb.y + eb.h / 2); ctx.rotate(0.01);
@@ -646,6 +634,27 @@ function drawHUD() {
     ctx.fillStyle = INK; ctx.font = '900 10px ' + FONT_B; ctx.textAlign = 'center'; ctx.fillText('8s', br.x + 42, br.y + 50);
     ctx.restore();
   } else U.boosterBtn = null;
+  // VD-41 in the booster bar (from Level 6 on): one tap = Pepa oils up and slips through rusty grates
+  if (G.level && G.level.vd41 && w.status === 'play') {
+    const vb = { x: U.boosterBtn ? 80 : 12, y: H - 72, w: 58, h: 58 }; U.vdBtn = vb; const stock = G.save.vd41Stock ?? 3, on = h.effects.vd41 > 0;
+    ctx.save();
+    ctx.fillStyle = 'rgba(10,18,40,0.92)'; rr(ctx, vb.x, vb.y, vb.w, vb.h, 14); ctx.fill();
+    ctx.lineWidth = 2.6; ctx.strokeStyle = on ? NEON_Y : '#3d9bff'; ctx.stroke();
+    ctx.translate(vb.x + 26, vb.y + 28); ctx.rotate(-0.2);
+    ctx.fillStyle = '#2f6bff'; rr(ctx, -8, -14, 16, 27, 4); ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = INK; ctx.stroke();
+    ctx.fillStyle = '#ffd21a'; ctx.fillRect(-8, -5, 16, 8); ctx.fillStyle = '#c9ced8'; ctx.fillRect(-5, -19, 10, 5);
+    ctx.strokeStyle = '#e8121e'; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(3, -18); ctx.lineTo(15, -24); ctx.stroke();
+    ctx.rotate(0.2); ctx.translate(-(vb.x + 26), -(vb.y + 28));
+    ctx.fillStyle = stock > 0 ? NEON_Y : '#ff4d6d'; rr(ctx, vb.x + 30, vb.y + 39, 26, 16, 6); ctx.fill();
+    ctx.fillStyle = INK; ctx.font = '900 11px ' + FONT_B; ctx.textAlign = 'center'; ctx.fillText(stock > 0 ? 'x' + stock : '+', vb.x + 43, vb.y + 51);
+    ctx.restore();
+  } else U.vdBtn = null;
+}
+function useVD41() {
+  const w = G.world; if (!w || w.status !== 'play') return false;
+  const stock = G.save.vd41Stock ?? 3;
+  if (stock <= 0) { sfx.click(); G.toast = { text: t('ui.vdEmpty'), t: 0 }; hooks.track('booster_empty', { id: 'vd41' }); return false; }
+  G.save.vd41Stock = stock - 1; persist(); w.applyBooster('vd41', w.hero); hooks.track('booster_use', { id: 'vd41', from: 'bar' }); return true;
 }
 function drawBoosterModal(dt) {
   const bm = G.boosterModal; bm.t += dt; const I = G.A.imgs;
@@ -880,7 +889,9 @@ G.api = {
   triggerQuip(k) { quip(k, true); },
   music() { return sfx.musicState(); },
   runner() { return G.runner ? G.runner.snapshot() : null; },
-  openRunner() { G.state = 'runner'; G.runner.openIntro(); },
+  openRunner(variant = 'garden') { G.state = 'runner'; G.runner.openIntro(variant); },
+  useVD41() { return useVD41(); },
+  world() { return G.world; },
   engine() { return G.engine ? G.engine.snapshot() : null; },
   openEngine(showLegend = true) { G.state = 'engine'; G.engine.reset(showLegend); },
   pepaCard() { return G.pepaCard ? G.pepaCard.snapshot() : null; },

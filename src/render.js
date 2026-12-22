@@ -1,5 +1,5 @@
 // Painterly renderer: textured terrain masks, 3D carved tunnels with inked rims & AO, metaball fluids, lighting, particles.
-import { CELL, COLS, ROWS, W, H, S, cx } from './const.js?v=20261220h';
+import { CELL, COLS, ROWS, W, H, S, cx } from './const.js?v=20261222a';
 
 const FW = COLS * 4, FH = ROWS * 4, FS = 4; // 180x320 fluid metaball buffer (4px per cell, 3x upscale to 540x960)
 
@@ -285,6 +285,38 @@ export class Renderer {
           }
         });
       }
+      if (m.id === 'wood') {
+        // Chunky planks: horizontal grain, dark seams every 2 rows, nail heads
+        mx.globalCompositeOperation = 'source-atop';
+        cells.forEach((p) => {
+          const i = p % COLS, j = (p / COLS) | 0, x = cx(i), y = cx(j);
+          mx.strokeStyle = 'rgba(255,200,130,0.22)'; mx.lineWidth = 1; mx.beginPath(); mx.moveTo(x - 6, y - 2 + (i % 3)); mx.quadraticCurveTo(x, y - 4 + (i % 2) * 3, x + 6, y - 1); mx.stroke();
+          if (j % 2 === 0) { mx.strokeStyle = 'rgba(30,12,2,0.7)'; mx.lineWidth = 1.6; mx.beginPath(); mx.moveTo(x - 6, y - 6); mx.lineTo(x + 6, y - 6); mx.stroke(); }
+          if ((i * 7 + j * 3) % 9 === 0) { mx.fillStyle = '#d9d2c4'; mx.beginPath(); mx.arc(x, y + 1, 1.5, 0, 6.2832); mx.fill(); }
+        });
+      }
+      if (m.id === 'rust_hatch') {
+        // Rusty grate: dark gaps between orange-brown bars, bolts in the corners, rust drips
+        mx.globalCompositeOperation = 'source-atop';
+        const rg = mx.createLinearGradient(0, 0, W, H); rg.addColorStop(0, 'rgba(214,110,40,0.35)'); rg.addColorStop(1, 'rgba(90,36,10,0.35)'); mx.fillStyle = rg; mx.fillRect(0, 0, W, H);
+        cells.forEach((p) => {
+          const i = p % COLS, j = (p / COLS) | 0, x = cx(i), y = cx(j);
+          mx.fillStyle = 'rgba(10,4,2,0.85)'; mx.fillRect(x - 2, y - 6, 4, 12); mx.fillRect(x - 6, y - 2, 12, 4);
+          mx.fillStyle = 'rgba(255,170,90,0.5)'; mx.fillRect(x - 6, y - 6, 3, 3);
+          if ((i + j) % 3 === 0) { mx.fillStyle = '#5a5048'; mx.beginPath(); mx.arc(x + 4, y + 4, 1.8, 0, 6.2832); mx.fill(); mx.fillStyle = '#d8c8b0'; mx.beginPath(); mx.arc(x + 3.6, y + 3.6, 0.7, 0, 6.2832); mx.fill(); }
+          if ((i * 5 + j) % 4 === 0) { mx.fillStyle = 'rgba(160,60,14,0.8)'; mx.beginPath(); mx.moveTo(x - 1, y + 5); mx.quadraticCurveTo(x + 1, y + 9, x, y + 12); mx.quadraticCurveTo(x - 2, y + 9, x - 1, y + 5); mx.fill(); }
+        });
+      }
+      if (m.id === 'hot_pipe' || m.id === 'cold_pipe') {
+        // Steel boiler pipe: cylindrical highlight, flange rings every 6 cells
+        mx.globalCompositeOperation = 'source-atop';
+        cells.forEach((p) => {
+          const i = p % COLS, x = cx(i), y = cx((p / COLS) | 0);
+          const g = mx.createLinearGradient(0, y - 6, 0, y + 6); g.addColorStop(0, 'rgba(255,255,255,0.45)'); g.addColorStop(0.4, 'rgba(160,170,185,0.15)'); g.addColorStop(1, 'rgba(0,0,0,0.5)');
+          mx.fillStyle = g; mx.fillRect(x - 6, y - 6, 12, 12);
+          if (i % 6 === 0) { mx.fillStyle = 'rgba(20,22,28,0.75)'; mx.fillRect(x - 2, y - 7, 4, 14); mx.fillStyle = 'rgba(230,235,240,0.5)'; mx.fillRect(x - 2, y - 7, 1.2, 14); }
+        });
+      }
       tx.drawImage(tmp, 0, 0, W, H);
     }
 
@@ -388,6 +420,7 @@ export class Renderer {
     ctx.drawImage(this.back, 0, 0, W, H);
     ctx.drawImage(this.ter, 0, 0, W, H);
     this.drawCellar(world);
+    this.drawHotPipes(world);
     this.drawWater(world);
     this.drawEntities(world);
     if (world.layout !== 'fullscreen' || world.level.grassFringe) ctx.drawImage(this.fringe, 0, world.surfaceRow * CELL - 34, W, 40);
@@ -395,6 +428,7 @@ export class Renderer {
     this.drawLight(world);
     if (view.path) this.drawPath(world);
     this.drawHero(world, view);
+    if (h.effects.vd41 > 0) this.drawOil(world);
     if (fr) this.drawFrenzy(world);
     if (come) { ctx.fillStyle = 'rgba(40,10,60,0.18)'; ctx.fillRect(0, 0, W, H); }
     ctx.drawImage(this.vig, 0, 0, W, H);
@@ -769,6 +803,27 @@ export class Renderer {
     }
     ctx.restore();
   }
+  drawOil(world) {
+    const ctx = this.ctx, h = world.hero, t = this.time; ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    const g = ctx.createRadialGradient(h.x, h.y, 2, h.x, h.y, 30); g.addColorStop(0, 'rgba(80,160,255,0.28)'); g.addColorStop(0.6, 'rgba(255,200,60,0.14)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(h.x, h.y, 30, 0, 6.3); ctx.fill();
+    for (let k = 0; k < 9; k++) { const a = t * 2.4 + k * 0.7, rr = 14 + 6 * Math.sin(t * 3 + k); ctx.fillStyle = k % 2 ? 'rgba(255,215,80,0.75)' : 'rgba(110,190,255,0.75)'; ctx.beginPath(); ctx.arc(h.x + Math.cos(a) * rr, h.y + Math.sin(a) * rr * 0.7, 1.6, 0, 6.3); ctx.fill(); }
+    ctx.restore();
+  }
+  drawHotPipes(world) {
+    const hp = world.mi.hot_pipe; if (hp == null) return; const ctx = this.ctx, t = this.time;
+    if (!this._hpCells || this._hpTick !== world.tick) { this._hpTick = world.tick; this._hpCells = []; for (let p = 0; p < world.grid.length; p++) if (world.grid[p] === hp) this._hpCells.push(p); }
+    if (!this._hpCells.length) return;
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    for (const p of this._hpCells) {
+      const i = p % COLS, j = (p / COLS) | 0, x = cx(i), y = cx(j), pulse = 0.55 + 0.25 * Math.sin(t * 5 + i * 0.6);
+      ctx.fillStyle = 'rgba(255,' + (70 + ((i * 13) % 50)) + ',10,' + pulse.toFixed(2) + ')'; ctx.fillRect(x - 6, y - 5, 12, 10);
+      ctx.fillStyle = 'rgba(255,220,120,' + (pulse * 0.45).toFixed(2) + ')'; ctx.fillRect(x - 6, y - 3, 12, 2);
+      if (i % 3 === 0) { const g = ctx.createRadialGradient(x, y, 1, x, y, 22); g.addColorStop(0, 'rgba(255,90,20,0.22)'); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(x - 22, y - 22, 44, 44); }
+      if (i % 5 === 0) { const k = (t * 0.7 + i * 0.13) % 1; ctx.strokeStyle = 'rgba(255,200,150,' + (0.25 * (1 - k)).toFixed(2) + ')'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, y - 6); ctx.quadraticCurveTo(x + 5 * Math.sin(t * 3 + i), y - 12 - k * 10, x, y - 18 - k * 16); ctx.stroke(); }
+    }
+    ctx.restore();
+  }
   drawEntities(world) {
     const ctx = this.ctx, I = this.imgs, t = this.time;
     for (const e of world.entities) {
@@ -862,7 +917,17 @@ export class Renderer {
   drawIcon(ctx, e, t) { // vector placeholders for not-yet-painted items (lab / later levels)
     ctx.lineWidth = 2.5; ctx.strokeStyle = '#120a06';
     if (e.type === 'coffee') { ctx.fillStyle = '#2a170c'; ctx.beginPath(); ctx.ellipse(0, 4, 14, 7, 0, 0, 6.3); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#5b3a22'; for (let k = 0; k < 6; k++) { ctx.beginPath(); ctx.arc(-8 + k * 3.2, 1 + (k % 2) * 3, 2, 0, 6.3); ctx.fill(); } ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.beginPath(); ctx.moveTo(-3, -6); ctx.quadraticCurveTo(0, -12 + Math.sin(t * 4) * 2, -2, -18); ctx.stroke(); }
-    else if (e.type === 'vd41') { ctx.fillStyle = '#1d4fd6'; ctx.fillRect(-7, -14, 14, 28); ctx.strokeRect(-7, -14, 14, 28); ctx.fillStyle = '#ffe600'; ctx.fillRect(-7, -4, 14, 9); ctx.fillStyle = '#d12'; ctx.fillRect(-3, -19, 6, 5); ctx.fillStyle = '#111'; ctx.font = 'bold 6px Nunito'; ctx.textAlign = 'center'; ctx.fillText('VD-41', 0, 3); }
+    else if (e.type === 'vd41') {
+      ctx.rotate(-0.18 + Math.sin(t * 2.2) * 0.06); ctx.lineWidth = 2.4; ctx.strokeStyle = '#08101c';
+      const cg = ctx.createLinearGradient(-10, 0, 10, 0); cg.addColorStop(0, '#0f2f8a'); cg.addColorStop(0.35, '#3d7bff'); cg.addColorStop(0.55, '#8fb6ff'); cg.addColorStop(1, '#122f7a');
+      ctx.fillStyle = cg; rrPath(ctx, -10, -16, 20, 34, 5); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ffd21a'; ctx.fillRect(-10, -5, 20, 11); ctx.strokeRect(-10, -5, 20, 11);
+      ctx.fillStyle = '#c9ced8'; rrPath(ctx, -6, -22, 12, 7, 2); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = '#e8121e'; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.moveTo(4, -20); ctx.lineTo(19, -27); ctx.stroke();
+      ctx.fillStyle = '#0a1430'; ctx.font = '900 7px Nunito'; ctx.textAlign = 'center'; ctx.fillText('VD-41', 0, 3);
+      ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.fillRect(-7, -14, 2.5, 26);
+      for (let k = 0; k < 3; k++) { const a = (t * 1.6 + k / 3) % 1; ctx.fillStyle = 'rgba(' + (k % 2 ? '255,210,60' : '90,170,255') + ',' + (0.7 * (1 - a)).toFixed(2) + ')'; ctx.beginPath(); ctx.arc(19 + a * 14, -27 - a * 8 + k * 3, 1.5 + a * 3, 0, 6.3); ctx.fill(); }
+    }
     else if (e.type === 'gum') { ctx.fillStyle = '#ff6fc8'; ctx.beginPath(); ctx.ellipse(0, 0, 11, 8, 0.3, 0, 6.3); ctx.fill(); ctx.stroke(); }
     else if (e.type === 'paintcan') { ctx.fillStyle = '#9aa3ad'; ctx.fillRect(-11, -12, 22, 24); ctx.strokeRect(-11, -12, 22, 24); ctx.fillStyle = '#ff2bd6'; ctx.fillRect(-11, -12, 22, 6); ctx.fillStyle = '#ffe600'; ctx.beginPath(); ctx.arc(0, 3, 5, 0, 6.3); ctx.fill(); ctx.strokeStyle = 'rgba(255,43,214,0.6)'; ctx.beginPath(); for (let k = 0; k < 3; k++) { ctx.moveTo(-6 + k * 6, -14); ctx.quadraticCurveTo(-10 + k * 6, -22, -4 + k * 6 + Math.sin(t * 3 + k) * 3, -30); } ctx.stroke(); }
     else if (e.type === 'source' || e.type === 'leak') {
@@ -957,7 +1022,7 @@ export class Renderer {
   drawSprite(f, h, world, alpha, jx, jy, sx, sy) {
     const ctx = this.ctx, img = f.img; if (!img) return; const w = f.w, hh = w * img.height / img.width;
     ctx.save(); ctx.globalAlpha = alpha; ctx.translate(h.x + jx, h.y + jy - 4 + (f.dy || 0)); if (!f.upright) ctx.rotate(h.ang * h.dir); ctx.scale((f.flip ? -h.dir : h.dir) * sx, sy);
-    if (h.effects.vd41 > 0) { ctx.scale(1.15, 0.7); ctx.shadowColor = '#2bf0ff'; ctx.shadowBlur = 10; }
+    if (h.effects.vd41 > 0) { ctx.scale(1.12, 0.74); ctx.shadowColor = (Math.floor(this.time * 8) % 2) ? '#ffd23a' : '#3d9bff'; ctx.shadowBlur = 16; }
     else { ctx.shadowColor = h.effects.frenzy > 0 ? 'rgba(255,43,214,0.9)' : 'rgba(255,196,110,0.85)'; ctx.shadowBlur = h.effects.frenzy > 0 ? 14 : 9; }
     if (!h.alive && world.failCause === 'zap') ctx.filter = 'brightness(0.4) contrast(1.6)';
     ctx.drawImage(img, -w / 2, -hh / 2, w, hh);
@@ -1082,3 +1147,4 @@ export class Renderer {
     ctx.restore();
   }
 }
+function rrPath(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }

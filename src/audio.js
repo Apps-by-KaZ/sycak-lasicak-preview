@@ -316,6 +316,11 @@ export class Sfx {
     for (let k = 0; k < 6; k++) this.nz(t + Math.random() * 0.15, 0.015, 'highpass', 4000, 0.8, 0.35);
     this.tone(t, 0.12, 'square', 2400 + Math.random() * 1500, 900, 0.06);
   }
+  hiss() {
+    if (!this.ok('hiss', 300)) return; const t = this.ctx.currentTime;
+    this.nz(t, 0.55, 'highpass', 5200, 0.7, 0.42 * SFX_TRIM); this.nz(t + 0.05, 0.4, 'bandpass', 7800, 2, 0.22 * SFX_TRIM);
+    this.tone(t + 0.5, 0.08, 'triangle', 1800, 2600, 0.05);
+  }
   click() { if (!this.ok('click', 30)) return; this.tone(this.ctx.currentTime, 0.05, 'square', 600, 300, 0.08); }
   pop() { if (!this.ok('pop', 50)) return; const t = this.ctx.currentTime; this.tone(t, 0.12, 'sine', 300, 900, 0.2); }
   splat() { if (!this.ctx || this.muted) return; this.thud(); const t = this.ctx.currentTime; this.tone(t, 0.25, 'sawtooth', 200, 50, 0.25); }

@@ -1,5 +1,5 @@
 // Canvas UI kit: comic paper bubbles, buttons, icons.
-import { W, H, HUD_H } from './const.js?v=20261220h';
+import { W, H, HUD_H } from './const.js?v=20261222a';
 
 export const FONT_T = 'Bangers, Impact, sans-serif';
 export const FONT_B = 'Nunito, Arial, sans-serif';

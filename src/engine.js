@@ -1,7 +1,7 @@
 // Vrstvené odkousávání kabelů v motoru · Mohutné pacičky + 3 stupňované hlavolamy (Rozehřátí -> Přepínač -> Gordickej uzel)
-import { W, H } from './const.js?v=20261220h';
-import { t } from './i18n.js?v=20261220h';
-import { FONT_T, FONT_B, INK, PAPER, NEON_Y, NEON_M, rr, wrap, hit, comicText, button, roundBtn, grimeRR, star, tooth } from './ui.js?v=20261220h';
+import { W, H } from './const.js?v=20261222a';
+import { t } from './i18n.js?v=20261222a';
+import { FONT_T, FONT_B, INK, PAPER, NEON_Y, NEON_M, rr, wrap, hit, comicText, button, roundBtn, grimeRR, star, tooth } from './ui.js?v=20261222a';
 
 function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
 

@@ -89,6 +89,51 @@
    "info": "pin"
   },
   {
+   "id": "wood",
+   "chewable": true,
+   "hardness": 2.4,
+   "cost": 2,
+   "texture": "tex_roots",
+   "tint": "rgba(150,90,40,0.55)",
+   "ink": "#1a0c03",
+   "info": "wood",
+   "lift": "rgb(70,40,14)",
+   "texScale": 0.9
+  },
+  {
+   "id": "rust_hatch",
+   "chewable": false,
+   "frenzyChewable": false,
+   "texture": "tex_stone",
+   "tint": "rgba(150,70,22,0.62)",
+   "ink": "#1a0700",
+   "info": "rust_hatch",
+   "lift": "rgb(90,40,10)",
+   "passableWith": "vd41"
+  },
+  {
+   "id": "hot_pipe",
+   "chewable": false,
+   "frenzyChewable": false,
+   "texture": "tex_stone",
+   "tint": "rgba(105,115,130,0.5)",
+   "ink": "#200400",
+   "info": "hot_pipe",
+   "lift": "rgb(120,30,0)",
+   "hot": true
+  },
+  {
+   "id": "cold_pipe",
+   "chewable": true,
+   "hardness": 2.8,
+   "cost": 2,
+   "texture": "tex_stone",
+   "tint": "rgba(105,115,130,0.5)",
+   "ink": "#05080c",
+   "info": "hot_pipe",
+   "lift": "rgb(40,50,60)"
+  },
+  {
    "id": "bedrock",
    "chewable": false,
    "frenzyChewable": false,
@@ -135,8 +180,9 @@
    "info": "coffee"
   },
   "vd41": {
-   "radius": 13,
+   "radius": 15,
    "booster": "vd41",
+   "glow": "rgba(80,170,255,0.5)",
    "info": "vd41"
   },
   "gum": {
@@ -186,11 +232,14 @@
    "jitter": true
   },
   "vd41": {
-   "duration": 8,
-   "heroRadius": 3,
+   "duration": 7,
+   "heroRadius": 5,
    "passes": [
-    "cable"
-   ]
+    "cable",
+    "rust_hatch"
+   ],
+   "opens": [],
+   "slick": true
   },
   "paintcan": {
    "duration": 8,

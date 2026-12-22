@@ -1,5 +1,5 @@
 {
- "_doc": "Pořadí levelů. comingSoon = jen zamčený slot v menu.",
+ "_doc": "Pořadí levelů Světa 1: 10 levelů, každý 5. je 3D zpestřovačka (type runner). Od L11 kabely pod kapotou (engine.js).",
  "worlds": [
   {
    "id": "w1",
@@ -21,15 +21,42 @@
     },
     {
      "id": "w1-l4",
-     "comingSoon": true,
-     "teaches": "cable_live"
+     "teaches": "sump",
+     "file": "w1-l4.json"
     },
     {
      "id": "w1-l5",
-     "comingSoon": true,
-     "teaches": "paintcan"
+     "type": "runner",
+     "variant": "garden"
+    },
+    {
+     "id": "w1-l6",
+     "teaches": "vd41",
+     "file": "w1-l6.json"
+    },
+    {
+     "id": "w1-l7",
+     "teaches": "hot_pipe",
+     "file": "w1-l7.json"
+    },
+    {
+     "id": "w1-l8",
+     "file": "w1-l8.json"
+    },
+    {
+     "id": "w1-l9",
+     "file": "w1-l9.json"
+    },
+    {
+     "id": "w1-l10",
+     "type": "runner",
+     "variant": "night"
     }
-   ]
+   ],
+   "next": {
+    "id": "engine",
+    "label": "L11+ POD KAPOTOU"
+   }
   }
  ],
  "hidden": [
