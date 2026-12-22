@@ -3,7 +3,7 @@
 // stepping stones, fireflies, and 720 swaying 3D grass blades that physically part around Pepa!
 import * as THREE from '../vendor/three.module.min.js';
 
-const VER = '20261222a';
+const VER = '20261222b';
 const PATH_HALF = 2.05;
 const WORLD_Z_NEAR = -0.35;
 const WORLD_Z_SPAN = 56;

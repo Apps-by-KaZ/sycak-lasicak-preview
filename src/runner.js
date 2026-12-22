@@ -1,8 +1,9 @@
 // Special Bonus Level: "Rychlá zdrhačka" (Garden Sprint) — AAA Comic-Book Garden Chase!
-import { W, H, HUD_H } from './const.js?v=20261222a';
-import { t } from './i18n.js?v=20261222a';
-import { FONT_T, FONT_B, INK, PAPER, NEON_Y, NEON_M, rr, wrap, hit, comicText, button, roundBtn, grimeRR } from './ui.js?v=20261222a';
-import { Garden3DRenderer } from './runner3d.js?v=20261222a';
+import { W, H, HUD_H } from './const.js?v=20261222b';
+import { t } from './i18n.js?v=20261222b';
+import { FONT_T, FONT_B, INK, PAPER, NEON_Y, NEON_M, rr, wrap, hit, comicText, button, roundBtn, grimeRR } from './ui.js?v=20261222b';
+import { syncLives, spendLife, formatCountdown, openStripeCheckout } from './stripe.js?v=20261222b';
+import { Garden3DRenderer } from './runner3d.js?v=20261222b';
 
 const HORIZON = 248;
 const START_SPEED = 0.19; // Calm, inviting start with huge room to accelerate!
@@ -142,11 +143,13 @@ export class GardenRunner {
     this.ensure3D();
     if (this.gl && this.gl.ready) this.gl.setNight(this.variant === 'night');
     this.resetRunState();
-    this.phase = this.G.save.lives <= 0 ? 'nolives' : 'intro';
+    const lSt = syncLives(this.G.save);
+    this.phase = (!lSt.isUnlimited && lSt.lives <= 0) ? 'nolives' : 'intro';
     this.sfx.music(null);
   }
   startRun() {
-    if (this.G.save.lives <= 0) { this.phase = 'nolives'; return; }
+    const lSt = syncLives(this.G.save);
+    if (!lSt.isUnlimited && lSt.lives <= 0) { this.phase = 'nolives'; return; }
     this.ensure3D();
     if (this.gl && this.gl.ready) this.gl.setNight(this.variant === 'night');
     this.resetRunState();
@@ -190,8 +193,9 @@ export class GardenRunner {
     this.shake = 1.0;
     this.flash = 0.85;
     this.emit('crash', W / 2 + this.px * PEPA_SPAN, PLAYER_Y - 30, 32);
-    this.G.save.lives = Math.max(0, (this.G.save.lives ?? 5) - 1);
-    this.lupAwarded = Math.round(this.score * (this.variant === 'night' ? 1.5 : 1));
+    spendLife(this.G.save);
+    const clubMult = this.G.save.clubMember ? 1.5 : 1;
+    this.lupAwarded = Math.round(this.score * (this.variant === 'night' ? 1.5 : 1) * clubMult);
     if (this.score > 0) {
       this.G.save.lup = (this.G.save.lup || 0) + this.lupAwarded;
       try { localStorage.setItem('sycak_lup', String(this.G.save.lup)); } catch (_) {}
@@ -318,8 +322,8 @@ export class GardenRunner {
     const U = this.ui;
     if (this.phase === 'nolives') {
       if (U.nlEnergy && hit(U.nlEnergy, p)) {
-        this.refillLives('free');
-        this.G.toast = { text: 'Ukázka: Plná energie na večer (49 Kč) přes Stripe a Google Play zapneme před spuštěním · životy doplněný na zkoušku!', t: 0 };
+        this.sfx.click();
+        openStripeCheckout('evening_energy', { G: this.G });
         return;
       }
       if (U.nlBoutique && hit(U.nlBoutique, p)) { this.sfx.click(); this.G.state = 'pepa'; this.G.pepaCard.open('boutique'); return; }
@@ -1259,7 +1263,9 @@ export class GardenRunner {
     const lx = 58, ly = 16, lw = 84, lh = 38;
     ctx.fillStyle = 'rgba(24,12,20,0.9)'; rr(ctx, lx, ly, lw, lh, 12); ctx.fill();
     ctx.lineWidth = 2.5; ctx.strokeStyle = '#ff4d7d'; ctx.stroke();
-    comicText(ctx, '♥ ' + (this.G.save.lives ?? 5) + '/' + (this.G.save.maxLives || 5), lx + lw / 2, ly + 21, 22, '#ff6b93', INK, { lw: 4 });
+    const rLst = syncLives(this.G.save);
+    const rLivesTxt = rLst.isUnlimited ? ('∞ ' + formatCountdown(rLst.unlimitedMs)) : ('♥ ' + rLst.lives + '/' + rLst.maxLives);
+    comicText(ctx, rLivesTxt, lx + lw / 2, ly + 21, rLst.isUnlimited ? 19 : 22, rLst.isUnlimited ? NEON_Y : '#ff6b93', INK, { lw: 4 });
 
     const sx = 154, sy = 12, sw = 216, sh = 46;
     ctx.save();
@@ -1322,9 +1328,9 @@ export class GardenRunner {
     ctx.font = '700 14px ' + FONT_B; ctx.fillStyle = '#f3e7d0';
     ctx.fillText(t('runner.bestLabel') + ': ' + (this.G.save.runnerBest || 0) + '   ·   ' + Math.floor(this.dist) + ' m   ·   ♥ ' + (this.G.save.lives ?? 0) + '/' + (this.G.save.maxLives || 5), W / 2, by + 150);
 
-    const lives = this.G.save.lives ?? 0;
+    const cLst = syncLives(this.G.save);
     this.ui.rcRetry = null; this.ui.rcRefill = null;
-    if (lives > 0) {
+    if (cLst.isUnlimited || cLst.lives > 0) {
       this.ui.rcRetry = { x: px + 36, y: py + 344, w: pw - 72, h: 64 };
       button(ctx, this.ui.rcRetry, t('runner.retryBtn'), { size: 30, pulse: true });
     } else {
@@ -1344,7 +1350,11 @@ export class GardenRunner {
     ctx.lineWidth = 4.5; ctx.strokeStyle = INK; ctx.stroke();
     comicText(ctx, t('runner.noLivesTitle'), W / 2, py + 44, 34, '#ff4d6d', INK, { shadow: NEON_Y, lw: 7 });
     ctx.font = '700 15px ' + FONT_B; ctx.fillStyle = '#1e140e'; ctx.textAlign = 'center';
-    wrap(ctx, t('runner.noLivesText'), pw - 44).forEach((l, i) => ctx.fillText(l, W / 2, py + 84 + i * 21));
+    const nlSt = syncLives(this.G.save);
+    const cdLine = nlSt.lives < nlSt.maxLives ? ('Další život: +1 ♥ za ' + formatCountdown(nlSt.nextLifeInMs)) : 'Životy jsou plné!';
+    wrap(ctx, t('runner.noLivesText'), pw - 44).forEach((l, i) => ctx.fillText(l, W / 2, py + 80 + i * 20));
+    ctx.font = '900 15px ' + FONT_B; ctx.fillStyle = '#9e1c40';
+    ctx.fillText(cdLine, W / 2, py + 146);
     this.ui.nlEnergy = { x: px + 26, y: py + 168, w: pw - 52, h: 60 };
     button(ctx, this.ui.nlEnergy, 'PLNÁ ENERGIE NA VEČER · 49 KČ', { size: 20, pulse: true });
     this.ui.nlBoutique = { x: px + 26, y: py + 242, w: pw - 52, h: 54 };

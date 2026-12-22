@@ -1,5 +1,5 @@
 {
- "_doc": "Pořadí levelů Světa 1: 10 levelů, každý 5. je 3D zpestřovačka (type runner). Od L11 kabely pod kapotou (engine.js).",
+ "_doc": "Pořadí levelů Světa 1: 10 levelů, L5 je 3D zdrhačka (type runner) a L10 je Střelba vajíčky (type egg-shooter). Od L11 kabely pod kapotou (engine.js).",
  "worlds": [
   {
    "id": "w1",
@@ -49,8 +49,7 @@
     },
     {
      "id": "w1-l10",
-     "type": "runner",
-     "variant": "night"
+     "type": "egg-shooter"
     }
    ],
    "next": {

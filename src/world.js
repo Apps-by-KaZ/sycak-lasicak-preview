@@ -1,6 +1,6 @@
 // Pure simulation: grid of materials, cellular water, boulders, hero movement + chewing, goals.
 // No drawing here; the renderer reads world.carves / world.events.
-import { CELL, COLS, ROWS, W, H, HUD_H, cx } from './const.js?v=20261222a';
+import { CELL, COLS, ROWS, W, H, HUD_H, cx } from './const.js?v=20261222b';
 
 const FOLLOW_GAIN = 16;     // 1/s: speed = distance-to-target * gain (capped at chew speed)
 const FOLLOW_DEADZONE = 3.5; // px: closer than this = standing at the target
@@ -517,6 +517,14 @@ export class World {
     this.failCause = null;
     this.hero.alive = true;
     this.hero.path = [];
+    this._lowWarn = Math.ceil(this.teethLeft()) <= 3;
+    this.emit('revive', { amount });
+    return true;
+  }
+  addTeeth(amount) {
+    if (this.status === 'failed' && this.failCause === 'teeth') return this.reviveTeeth(amount);
+    if (this.status !== 'play') return false;
+    this.teeth.budget += amount;
     this._lowWarn = Math.ceil(this.teethLeft()) <= 3;
     this.emit('revive', { amount });
     return true;

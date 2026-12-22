@@ -1,14 +1,16 @@
-import { CONFIG } from './config.js?v=20261222a';
-import { hooks } from './hooks.js?v=20261222a';
-import { loadLocale, t } from './i18n.js?v=20261222a';
-import { Sfx } from './audio.js?v=20261222a';
-import { World } from './world.js?v=20261222a';
-import { Renderer } from './render.js?v=20261222a';
-import { GardenRunner } from './runner.js?v=20261222a';
-import { EnginePrototype } from './engine.js?v=20261222a';
-import { PepaCard, ensurePepaSave } from './pepa-card.js?v=20261222a';
-import { W, H, S, CELL, HUD_H } from './const.js?v=20261222a';
-import { FONT_T, FONT_B, INK, PAPER, NEON_Y, NEON_M, rr, wrap, hit, comicText, button, roundBtn, chrup, tooth, star, bubble, setGrime, grimeRR, dirtyText, speckles } from './ui.js?v=20261222a';
+import { CONFIG } from './config.js?v=20261222b';
+import { hooks } from './hooks.js?v=20261222b';
+import { loadLocale, t } from './i18n.js?v=20261222b';
+import { Sfx } from './audio.js?v=20261222b';
+import { World } from './world.js?v=20261222b';
+import { Renderer } from './render.js?v=20261222b';
+import { GardenRunner } from './runner.js?v=20261222b';
+import { EggShooter } from './egg-shooter.js?v=20261222b';
+import { EnginePrototype } from './engine.js?v=20261222b';
+import { PepaCard, ensurePepaSave } from './pepa-card.js?v=20261222b';
+import { W, H, S, CELL, HUD_H } from './const.js?v=20261222b';
+import { FONT_T, FONT_B, INK, PAPER, NEON_Y, NEON_M, rr, wrap, hit, comicText, button, roundBtn, chrup, tooth, star, bubble, setGrime, grimeRR, dirtyText, speckles, hudTeethJaw, drawGlowingChrupIcon, drawUnlimitedHeartIcon, drawMiniBoostersIcon } from './ui.js?v=20261222b';
+import { syncLives, spendLife, formatCountdown, openStripeCheckout, consumePaidReturn } from './stripe.js?v=20261222b';
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
@@ -16,15 +18,16 @@ const sfx = new Sfx();
 const IMG_LIST = ['pepa_frenzy_face', 'bg_garden', 'title_art', 'tex_soil', 'tex_stone', 'tex_roots', 'hero_crawl', 'hero_crawl2', 'hero_chew', 'hero_frenzy', 'hero_squashed', 'hero_portrait', 'hero_portrait_cable', 'hero_cackle', 'boulder', 'fluff', 'food', 'nest', 'pumpkin', 'cellar', 'egg_basket', 'paintcan', 'pepa_bowl', 'runner_intro', 'pepa_runner_back', 'engine_bg', 'pepa_fullbody'];
 const JPG = new Set(['bg_garden', 'title_art', 'tex_soil', 'tex_stone', 'tex_roots', 'cellar', 'engine_bg']);
 
-const G = { state: 'loading', world: null, level: null, renderer: null, A: null, save: null, modal: null, quip: null, banner: null, result: null, lastChance: null, boosterModal: null, paintFlash: null, lastChewVox: 0,
-  pending: null, ui: {}, introQueue: [], firedIntros: new Set(), seenEvents: new Set(), quipCD: {}, lastQuip: 0, toast: null, menuParts: [], resultT: 0, levelTime: 0, tick: 0 };
+const G = { state: 'loading', world: null, level: null, renderer: null, A: null, save: null, modal: null, quip: null, banner: null, result: null, lastChance: null, boosterModal: null, paintFlash: null, paidModal: null, livesModal: null, lastChewVox: 0,
+  pending: null, ui: {}, introQueue: [], firedIntros: new Set(), seenEvents: new Set(), quipCD: {}, lastQuip: 0, toast: null, menuParts: [], resultT: 0, levelTime: 0, tick: 0, mapScroll: 0, mapDrag: null };
 window.SYCAK = G;
 
 // ---------- save ----------
 function loadSave() {
   if (CONFIG.freshStart) localStorage.removeItem(CONFIG.storageKey);
   try { G.save = JSON.parse(localStorage.getItem(CONFIG.storageKey)) || null; } catch (e) { G.save = null; }
-  G.save = ensurePepaSave(Object.assign({ levels: {}, seen: {}, muted: false, lives: 5, maxLives: 5, runnerBest: 0 }, G.save || {}));
+  G.save = ensurePepaSave(Object.assign({ levels: {}, seen: {}, muted: false, lives: 5, maxLives: 5, livesUpdatedAt: null, unlimitedLivesUntil: 0, clubMember: false, spareTeeth: 0, runnerBest: 0 }, G.save || {}));
+  syncLives(G.save);
 }
 function persist() { try { localStorage.setItem(CONFIG.storageKey, JSON.stringify(G.save)); } catch (e) {} }
 
@@ -34,18 +37,28 @@ async function boot() {
   loadSave(); sfx.setMuted(G.save.muted); sfx.preload();
   await loadLocale(CONFIG.locale);
   const imgs = {};
-  await Promise.all(IMG_LIST.map((n) => new Promise((res) => { const im = new Image(); im.onload = () => { imgs[n] = im; res(); }; im.onerror = () => { console.warn('missing image', n); res(); }; im.src = 'assets/img/' + n + (JPG.has(n) ? '.jpg' : '.png') + '?v=20261222a'; })));
+  await Promise.all(IMG_LIST.map((n) => new Promise((res) => { const im = new Image(); im.onload = () => { imgs[n] = im; res(); }; im.onerror = () => { console.warn('missing image', n); res(); }; im.src = 'assets/img/' + n + (JPG.has(n) ? '.jpg' : '.png') + '?v=20261222b'; })));
   for (const f of [new FontFace('Bangers', 'url(assets/fonts/Bangers-Regular.ttf)'), new FontFace('Comic Relief', 'url(assets/fonts/ComicRelief-Bold.ttf)', { weight: '700' }), new FontFace('Nunito', 'url(assets/fonts/Nunito.ttf)', { weight: '200 1000' })]) { try { document.fonts.add(await f.load()); } catch (e) { console.warn(e); } }
-  const json = async (p) => (await fetch(p + (p.includes('?') ? '&' : '?') + 'v=20261222a', { cache: 'no-store' })).json();
+  const json = async (p) => (await fetch(p + (p.includes('?') ? '&' : '?') + 'v=20261222b', { cache: 'no-store' })).json();
   const [catalog, index] = await Promise.all([json('data/elements.json'), json('data/levels/index.json')]);
   G.A = { imgs, catalog, index, json }; setGrime(imgs.tex_soil);
   G.renderer = new Renderer(canvas, G.A);
   G.runner = new GardenRunner(G, sfx, persist, () => { G.state = 'select'; G.menuT = 0; });
+  G.eggShooter = new EggShooter(G, sfx, persist, () => { G.state = 'select'; G.menuT = 0; });
   G.pepaCard = new PepaCard(G, sfx, persist, () => { G.state = 'select'; G.menuT = 0; });
   G.engine = new EnginePrototype(G, sfx, () => { G.state = 'select'; G.menuT = 0; });
   document.getElementById('boot').remove();
   document.title = t('game.title');
-  if (CONFIG.startLevel) await startLevel(CONFIG.startLevel); else G.state = 'title';
+  const paidRes = consumePaidReturn(G, persist, hooks);
+  if (paidRes && paidRes.resumeLevelId) {
+    await startLevel(paidRes.resumeLevelId, paidRes.pendingBonusTeeth || 0);
+  } else if (CONFIG.startLevel) {
+    await startLevel(CONFIG.startLevel);
+  } else if (paidRes) {
+    G.state = 'select';
+  } else {
+    G.state = 'title';
+  }
   last = performance.now(); requestAnimationFrame(frame);
 }
 function resize() {
@@ -56,10 +69,12 @@ function levelEntry(id) {
   for (const w of G.A.index.worlds) for (const l of w.levels) if (l.id === id) return l;
   return (G.A.index.hidden || []).find((l) => l.id === id);
 }
-async function startLevel(id) {
+async function startLevel(id, bonusTeeth = 0) {
   const entry = levelEntry(id); if (!entry || !entry.file) return;
   const level = await G.A.json('data/levels/' + entry.file);
-  G.level = level; G.world = new World(level, G.A.catalog); G.renderer.buildLevel(G.world);
+  G.level = level; G.world = new World(level, G.A.catalog);
+  if (bonusTeeth > 0) G.world.addTeeth(bonusTeeth);
+  G.renderer.buildLevel(G.world);
   G.state = 'play'; G.modal = null; G.quip = null; G.result = null; G.lastChance = null; G.boosterModal = null; G.paintFlash = null; G.lastChewVox = 0; G.pending = null; G.firedIntros = new Set(); G.seenEvents = new Set(); G.quipCD = {}; G.levelTime = 0;
   G.banner = { t: 0 }; G.introQueue = []; G.startQuip = false; G.nearBoulder = false; G.endQuip = false; G.lastBubble = 0;
   window.SYCAK_TAG = t('ui.prizeTag');
@@ -77,7 +92,7 @@ function frame(now) {
 }
 // Music follows the game state: level play -> bgm_level1, failed -> fail_loop, win/menus -> silence.
 function syncMusic() {
-  if (G.state === 'runner' || G.state === 'engine' || G.state === 'pepa') return;
+  if (G.state === 'runner' || G.state === 'egg-shooter' || G.state === 'engine' || G.state === 'pepa') return;
   if (G.state !== 'play' || !G.world) { sfx.music(null); return; }
   const st = G.world.status;
   if (st === 'play') sfx.music('bgm');
@@ -86,12 +101,14 @@ function syncMusic() {
 }
 function update(dt) {
   syncMusic();
+  if (G.save) { const ls = syncLives(G.save); if (ls.changed) persist(); }
   if (G.state === 'engine') { G.engine.update(dt); if (G.toast) { G.toast.t += dt; if (G.toast.t > 3.2) G.toast = null; } return; }
   if (G.state === 'runner') { G.runner.update(dt); if (G.toast) { G.toast.t += dt; if (G.toast.t > 3.2) G.toast = null; } return; }
+  if (G.state === 'egg-shooter') { G.eggShooter.update(dt); if (G.toast) { G.toast.t += dt; if (G.toast.t > 3.2) G.toast = null; } return; }
   if (G.state === 'pepa') { G.pepaCard.update(dt); if (G.toast) { G.toast.t += dt; if (G.toast.t > 3.2) G.toast = null; } return; }
   if (G.state !== 'play') { G.menuT = (G.menuT || 0) + dt; if (G.toast) { G.toast.t += dt; if (G.toast.t > 3.2) G.toast = null; } return; }
   const w = G.world;
-  const paused = !!(G.modal || G.lastChance || G.boosterModal || G.paintFlash);
+  const paused = !!(G.modal || G.lastChance || G.boosterModal || G.paintFlash || G.paidModal || G.livesModal);
   if (!paused) {
     acc += dt; let n = 0;
     while (acc >= STEP && n++ < 6) { w.step(STEP); acc -= STEP; G.levelTime += STEP; handleEvents(); }
@@ -236,47 +253,82 @@ canvas.addEventListener('touchcancel', () => { if (G.state === 'runner') G.runne
 canvas.addEventListener('pointerdown', (ev) => { if (ev.pointerType === 'touch' && G.state === 'runner') return; ev.preventDefault(); canvas.setPointerCapture && canvas.setPointerCapture(ev.pointerId); sfx.unlock(); onDown(toLogical(ev), ev); }, { passive: false });
 canvas.addEventListener('pointermove', (ev) => { if (ev.pointerType === 'touch' && G.state === 'runner') return; ev.preventDefault(); const ce = ev.getCoalescedEvents ? ev.getCoalescedEvents() : null; const lastEv = ce && ce.length ? ce[ce.length - 1] : ev; onMove(liftForTouch(lastEv, toLogical(lastEv))); }, { passive: false });
 canvas.addEventListener('pointerup', (ev) => { if (ev.pointerType === 'touch' && G.state === 'runner') return; ev.preventDefault(); onUp(toLogical(ev)); }, { passive: false });
-canvas.addEventListener('pointercancel', () => { G.pending = null; if (G.state === 'runner') G.runner.onUp(); if (G.world) { const h = G.world.hero; h.drawing = false; h.follow = false; h.path = []; } });
+canvas.addEventListener('pointercancel', () => { G.pending = null; if (G.state === 'runner') G.runner.onUp(); if (G.state === 'egg-shooter') G.eggShooter.onUp(); if (G.world) { const h = G.world.hero; h.drawing = false; h.follow = false; h.path = []; } });
 canvas.addEventListener('contextmenu', (ev) => ev.preventDefault());
-window.addEventListener('keydown', (ev) => { if (G.state === 'runner') { G.runner.onKey(ev, true); if (ev.key === 'm') toggleMute(); return; } if (ev.key === 'r' && G.state === 'play') startLevel(G.level.id); if (ev.key === 'm') toggleMute(); });
-window.addEventListener('keyup', (ev) => { if (G.state === 'runner') G.runner.onKey(ev, false); });
+canvas.addEventListener('wheel', (ev) => {
+  if (G.state !== 'select' || G.livesModal || G.paidModal) return;
+  ev.preventDefault();
+  G.mapScroll = Math.max(0, Math.min(MAP_MAX_SCROLL, (G.mapScroll || 0) + ev.deltaY * 0.65));
+}, { passive: false });
+window.addEventListener('keydown', (ev) => { if (G.state === 'runner') { G.runner.onKey(ev, true); if (ev.key === 'm') toggleMute(); return; } if (G.state === 'egg-shooter') { G.eggShooter.onKey(ev, true); if (ev.key === 'm') toggleMute(); return; } if (ev.key === 'r' && G.state === 'play') startLevel(G.level.id); if (ev.key === 'm') toggleMute(); });
+window.addEventListener('keyup', (ev) => { if (G.state === 'runner') G.runner.onKey(ev, false); if (G.state === 'egg-shooter') G.eggShooter.onKey(ev, false); });
 
 function toggleMute() { G.save.muted = !G.save.muted; sfx.setMuted(G.save.muted); persist(); }
 const LONG = 480;
 const DRAG_START = 6; // px of finger travel before steering starts (was 9)
 function onDown(p, ev) {
   const U = G.ui;
+  if (G.paidModal) {
+    if (hit(U.paidOk, p) || G.paidModal.t > 0.45) { sfx.click(); G.paidModal = null; }
+    return;
+  }
+  if (G.livesModal) {
+    if (hit(U.lmEnergy, p)) { sfx.click(); openStripeCheckout('evening_energy', { G }); return; }
+    if (hit(U.lmClub, p)) { sfx.click(); G.livesModal = null; G.state = 'pepa'; G.pepaCard.open('boutique'); return; }
+    if (hit(U.lmClose, p)) { sfx.click(); G.livesModal = null; return; }
+    return;
+  }
   if (G.state === 'title') { if (hit(U.mute, p)) return toggleMute(); if (hit(U.play, p) || p.y > 200) { sfx.click(); sfx.vox('title'); G.state = 'select'; G.menuT = 0; } return; }
   if (G.state === 'engine') { G.engine.onDown(p); return; }
   if (G.state === 'runner') { G.runner.onDown(p); return; }
+  if (G.state === 'egg-shooter') { G.eggShooter.onDown(p); return; }
   if (G.state === 'pepa') { G.pepaCard.onDown(p); return; }
   if (G.state === 'select') {
     if (hit(U.back, p)) { sfx.click(); G.state = 'title'; return; }
     if (hit(U.mute, p)) return toggleMute();
-    if (U.pepaBtn && hit(U.pepaBtn, p)) { G.state = 'pepa'; G.pepaCard.open('tuning'); return; }
-    if (U.supportBtn && hit(U.supportBtn, p)) { G.state = 'pepa'; G.pepaCard.open('boutique'); return; }
-    if (U.engineBtn && hit(U.engineBtn, p)) { sfx.click(); G.state = 'engine'; G.engine.reset(true); return; }
-    for (const c of U.cards || []) if (hit(c.r, p)) { sfx.click(); if (c.soon) { G.toast = { text: t('ui.soonText'), t: 0 }; } else if (c.runner) { G.state = 'runner'; G.runner.openIntro(c.runner); } else startLevel(c.id); return; }
+    if (U.pepaBtn && hit(U.pepaBtn, p)) { sfx.click(); G.state = 'pepa'; G.pepaCard.open('tuning'); return; }
+    if (U.supportBtn && hit(U.supportBtn, p)) { sfx.click(); G.state = 'pepa'; G.pepaCard.open('boutique'); return; }
+    if (U.livesBtn && hit(U.livesBtn, p)) { sfx.click(); G.livesModal = { t: 0 }; return; }
+    if (p.y >= 104) {
+      G.mapDrag = { y0: p.y, scroll0: G.mapScroll || 0, moved: false, p0: p };
+    }
     return;
   }
   if (G.state !== 'play') return;
   if (G.paintFlash) { if (G.paintFlash.sniff <= 0 && G.paintFlash.t > 0.45) G.paintFlash = null; return; }
   if (G.lastChance) {
-    if (hit(U.lcBoutique, p)) {
-      G.lastChance = null;
-      G.state = 'pepa';
-      G.pepaCard.open('boutique');
-    } else if (hit(U.lcShop, p)) {
+    if (U.lcSpare && hit(U.lcSpare, p) && (G.save.spareTeeth || 0) > 0) {
       sfx.click();
-      if (G.world.reviveTeeth(6)) {
+      G.save.spareTeeth -= 1;
+      persist();
+      if (G.world.addTeeth(6)) {
         G.lastChance = null; G.endQuip = false; G.resultT = 0;
         sfx.vox('revive', { shop: true });
-        G.toast = { text: t('ui.lastChanceShopToast'), t: 0 };
-        hooks.track('last_chance_shop_demo', { id: G.level.id, teeth: 6 });
+        G.toast = { text: 'Rezervní chrup nasazen! +6 zubů hned do tlamy.', t: 0 };
       }
-    } else if (hit(U.lcRetry, p)) {
+      return;
+    }
+    if (hit(U.lcShop, p)) {
       sfx.click();
+      hooks.track('dentist_stripe_checkout', { id: G.level.id, sku: 'emergency_teeth' });
+      openStripeCheckout('emergency_teeth', { G });
+      return;
+    }
+    if (hit(U.lcRetry, p)) {
+      sfx.click();
+      if (G.lastChance.manual) {
+        G.lastChance = null;
+        return;
+      }
+      const spent = spendLife(G.save);
+      persist();
+      if (!spent.ok) {
+        G.lastChance = null;
+        G.livesModal = { t: 0, retryLevelId: G.level.id };
+        return;
+      }
       startLevel(G.level.id);
+      return;
     }
     return;
   }
@@ -306,6 +358,7 @@ function onDown(p, ev) {
       const cur = all.findIndex((l) => l.id === G.level.id);
       const nxt = cur >= 0 ? all[cur + 1] : null;
       if (nxt && nxt.type === 'runner') { G.result = null; G.state = 'runner'; G.runner.openIntro(nxt.variant || 'garden'); }
+      else if (nxt && nxt.type === 'egg-shooter') { G.result = null; G.state = 'egg-shooter'; G.eggShooter.openIntro(); }
       else if (nxt && !nxt.comingSoon && nxt.file) startLevel(nxt.id);
       else { G.state = 'select'; G.toast = { text: t('ui.nextSoon'), t: 0 }; }
     }
@@ -318,6 +371,7 @@ function onDown(p, ev) {
     else if (G.modal.t > 0.15) G.modal = null;
     return;
   }
+  if (U.teethPlus && hit(U.teethPlus, p)) { sfx.click(); G.lastChance = { t: 0, manual: true }; return; }
   if (G.level && G.level.boosterBtn === 'paintcan' && U.boosterBtn && hit(U.boosterBtn, p)) { sfx.click(); G.boosterModal = { t: 0 }; return; }
   if (U.vdBtn && hit(U.vdBtn, p)) { useVD41(); return; }
   const pinHit = G.world.entities.find((e) => e.type === 'pin' && !e.done && Math.hypot(e.x - p.x, e.y - p.y) < 34);
@@ -347,8 +401,15 @@ function hudHit(p) {
 const NEAR_ANCHOR = 60; // drag starting within this distance of Syčák may use the relative anchor
 function setFollowTarget(h, pt) { h.follow = true; h.path = [{ x: pt.x, y: pt.y }]; }
 function onMove(p) {
+  if (G.state === 'select' && G.mapDrag) {
+    const dy = p.y - G.mapDrag.y0;
+    if (Math.abs(dy) > 7) G.mapDrag.moved = true;
+    G.mapScroll = Math.max(0, Math.min(MAP_MAX_SCROLL, G.mapDrag.scroll0 - dy));
+    return;
+  }
   if (G.state === 'engine') { G.engine.onMove(p); return; }
   if (G.state === 'runner') { G.runner.onMove(p); return; }
+  if (G.state === 'egg-shooter') { G.eggShooter.onMove(p); return; }
   const pd = G.pending; if (!pd || pd.info) return;
   if (pd.kind === 'pin') { if (!pd.pulled && Math.hypot(p.x - pd.p.x, p.y - pd.p.y) > 10) { clearTimeout(pd.timer); pd.pulled = true; G.world.pullPin(pd.pin); } return; }
   if (pd.kind !== 'world') return;
@@ -373,8 +434,27 @@ function onMove(p) {
   pd.last = pt;
 }
 function onUp(p) {
+  if (G.state === 'select' && G.mapDrag) {
+    const drag = G.mapDrag; G.mapDrag = null;
+    if (!drag.moved) {
+      const U = G.ui;
+      if (U.engineBtn && hit(U.engineBtn, p)) { sfx.click(); G.state = 'engine'; G.engine.reset(true); return; }
+      for (const c of U.cards || []) {
+        if (hit(c.r, p)) {
+          sfx.click();
+          if (c.soon) { G.toast = { text: t('ui.soonText'), t: 0 }; }
+          else if (c.runner) { G.state = 'runner'; G.runner.openIntro(c.runner); }
+          else if (c.eggShooter) { G.state = 'egg-shooter'; G.eggShooter.openIntro(); }
+          else startLevel(c.id);
+          return;
+        }
+      }
+    }
+    return;
+  }
   if (G.state === 'engine') { G.engine.onUp(); return; }
   if (G.state === 'runner') { G.runner.onUp(); return; }
+  if (G.state === 'egg-shooter') { G.eggShooter.onUp(); return; }
   const pd = G.pending; G.pending = null; if (!pd) return; clearTimeout(pd.timer);
   if (pd.info) return;
   if (pd.drawing) { // finger lifted: stop right here, immediately
@@ -402,10 +482,11 @@ function draw(dt) {
   if (G.state === 'title') drawTitle(dt);
   else if (G.state === 'select') drawSelect(dt);
   else if (G.state === 'runner') G.runner.draw(ctx);
+  else if (G.state === 'egg-shooter') G.eggShooter.draw(ctx);
   else if (G.state === 'pepa') G.pepaCard.draw(ctx);
   else if (G.state === 'engine') G.engine.draw(ctx);
   else if (G.state === 'play') {
-    G.renderer.draw(G.world, { dt: (G.modal || G.lastChance || G.boosterModal || G.paintFlash) ? 0 : dt, path: true, debug: CONFIG.debug });
+    G.renderer.draw(G.world, { dt: (G.modal || G.lastChance || G.boosterModal || G.paintFlash || G.paidModal || G.livesModal) ? 0 : dt, path: true, debug: CONFIG.debug });
     drawHUD(); drawBanner(); if (!G.paintFlash) drawQuip();
     if (G.modal) drawModal(dt);
     if (G.lastChance) drawLastChance(dt);
@@ -413,6 +494,8 @@ function draw(dt) {
     if (G.paintFlash) drawPaintFlash(dt);
     if (G.result) drawResult(dt);
   }
+  if (G.livesModal) drawLivesModal(dt);
+  if (G.paidModal) drawPaidModal(dt);
   if (G.toast) drawToast();
 }
 function menuParticles(dt) {
@@ -450,50 +533,169 @@ function drawTitle(dt) {
   }
   G.ui.mute = { x: W - 58, y: 14, w: 44, h: 44 }; roundBtn(ctx, G.ui.mute, 'sound', !G.save.muted);
 }
+const MAP_MAX_SCROLL = 330;
+const W1_ZIGZAG_NODES = [
+  [158, 198], // L1 (vlevo - ladí i s testy)
+  [364, 266], // L2 (prudce vpravo)
+  [216, 358], // L3 (střed-vlevo)
+  [394, 448], // L4 (hluboko vpravo)
+  [146, 540], // L5 3D Zdrhačka (výrazně vlevo)
+  [336, 636], // L6 (vpravo-střed)
+  [150, 734], // L7 (vlevo)
+  [386, 826], // L8 (vpravo)
+  [208, 922], // L9 (střed-vlevo)
+  [368, 1020], // L10 3D Noční zdrhačka (vpravo)
+];
+
 function drawSelect(dt) {
   const I = G.A.imgs, tt = G.menuT || 0;
+  const scroll = G.mapScroll || 0;
+  const lSt = syncLives(G.save);
+
   if (I.bg_garden) ctx.drawImage(I.bg_garden, 0, 0, W, H);
-  ctx.fillStyle = 'rgba(8,3,14,0.6)'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = 'rgba(8,3,14,0.62)'; ctx.fillRect(0, 0, W, H);
   ctx.save(); ctx.globalAlpha = 0.8; ctx.drawImage(speckles(), 0, 0, 540, 960); ctx.restore();
   menuParticles(dt);
-  comicText(ctx, t('ui.world1'), W / 2, 118, 30, NEON_Y, INK, { shadow: NEON_M, lw: 6.5 });
+
   const world = G.A.index.worlds[0];
-  const pos = world.levels.map((l, i) => { const row = Math.floor(i / 2), col = row % 2 === 0 ? i % 2 : 1 - (i % 2); return [col ? 380 : 160, 196 + row * 102]; });
-  ctx.save(); ctx.setLineDash([3, 10]); ctx.lineDashOffset = -tt * 30; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(255,230,0,0.7)'; ctx.lineCap = 'round'; ctx.beginPath();
-  pos.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.stroke(); ctx.restore();
+  const pos = world.levels.map((l, i) => {
+    const base = W1_ZIGZAG_NODES[i] || [i % 2 ? 360 : 170, 198 + i * 94];
+    return [base[0], base[1] - scroll];
+  });
+  const ebY = 1114 - scroll;
+  const eb = { x: W / 2 - 216, y: ebY, w: 432, h: 86 };
+
+  // Scrollable organic underground map viewport (clipped cleanly under header)
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, 102, W, H - 102);
+  ctx.clip();
+
+  comicText(ctx, t('ui.world1'), W / 2, 132 - scroll, 29, NEON_Y, INK, { shadow: NEON_M, lw: 6.5 });
+
+  // Organic winding burrow path (dug-out dirt tunnel + animated golden dotted trail)
+  const trailPts = [...pos, [W / 2, eb.y + 8]];
+  const strokePath = () => {
+    ctx.beginPath();
+    ctx.moveTo(trailPts[0][0], trailPts[0][1]);
+    for (let i = 0; i < trailPts.length - 1; i++) {
+      const [x1, y1] = trailPts[i], [x2, y2] = trailPts[i + 1];
+      const midY = (y1 + y2) / 2;
+      const sway = (i % 2 === 0 ? 1 : -1) * 26;
+      ctx.bezierCurveTo(x1 + sway, midY, x2 - sway, midY, x2, y2);
+    }
+    ctx.stroke();
+  };
+
+  ctx.save();
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.lineWidth = 28; ctx.strokeStyle = 'rgba(14,7,4,0.78)';
+  strokePath();
+  ctx.lineWidth = 18; ctx.strokeStyle = 'rgba(96,58,34,0.78)';
+  strokePath();
+  ctx.lineWidth = 10; ctx.strokeStyle = 'rgba(136,86,48,0.42)';
+  strokePath();
+  ctx.setLineDash([5, 11]); ctx.lineDashOffset = -tt * 28;
+  ctx.lineWidth = 3.8; ctx.strokeStyle = 'rgba(255,230,0,0.88)';
+  strokePath();
+  ctx.restore();
+
   G.ui.cards = []; G.ui.runnerBtn = null;
   world.levels.forEach((l, i) => {
-    const [x, y] = pos[i]; const soon = !!l.comingSoon; const sv = G.save.levels[l.id]; const is3d = l.type === 'runner';
-    const r = { x: x - 52, y: y - 44, w: 104, h: 96 }; G.ui.cards.push({ r, id: l.id, soon, runner: is3d ? (l.variant || 'garden') : null });
+    const [x, y] = pos[i]; const soon = !!l.comingSoon; const sv = G.save.levels[l.id]; const is3d = l.type === 'runner'; const isEgg = l.type === 'egg-shooter'; const isSpecial = is3d || isEgg;
+    const r = { x: x - 48, y: y - 42, w: 96, h: 90 };
+    if (y > 60 && y < H + 60) G.ui.cards.push({ r, id: l.id, soon, runner: is3d ? (l.variant || 'garden') : null, eggShooter: isEgg });
     if (is3d && !G.ui.runnerBtn) G.ui.runnerBtn = r;
-    ctx.save(); ctx.translate(x, y); ctx.scale(0.74, 0.74); if (!soon) ctx.scale(1 + Math.sin(tt * 3 + i) * 0.03, 1 + Math.sin(tt * 3 + i) * 0.03);
-    ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.beginPath(); ctx.arc(4, 7, 46, 0, 6.3); ctx.fill();
+
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(0.76, 0.76);
+    if (!soon) ctx.scale(1 + Math.sin(tt * 3 + i * 0.9) * 0.03, 1 + Math.sin(tt * 3 + i * 0.9) * 0.03);
+    ctx.fillStyle = 'rgba(0,0,0,0.52)'; ctx.beginPath(); ctx.arc(4, 7, 46, 0, 6.3); ctx.fill();
     const gg = ctx.createRadialGradient(-12, -14, 4, 0, 0, 48);
-    if (soon) { gg.addColorStop(0, '#5d5560'); gg.addColorStop(1, '#2a2430'); } else if (is3d) { gg.addColorStop(0, l.variant === 'night' ? '#7fa8ff' : '#ff7be6'); gg.addColorStop(1, l.variant === 'night' ? '#1c2a7a' : '#a0107f'); } else { gg.addColorStop(0, '#fff36b'); gg.addColorStop(1, '#e09a00'); }
-    ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(0, 0, 46, 0, 6.3); ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke();
-    if (!soon) { ctx.shadowColor = is3d ? NEON_Y : NEON_M; ctx.shadowBlur = 18; ctx.strokeStyle = is3d ? NEON_Y : NEON_M; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, 51, 0, 6.3); ctx.stroke(); ctx.shadowBlur = 0; }
-    comicText(ctx, String(i + 1), 0, 2, 50, soon ? '#9a919c' : '#fff', INK, { lw: 8 });
-    if (is3d) { ctx.fillStyle = NEON_Y; rr(ctx, 22, -54, 50, 28, 8); ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke(); comicText(ctx, '3D', 47, -39, 22, INK, NEON_Y, { lw: 2 }); }
+    if (soon) { gg.addColorStop(0, '#5d5560'); gg.addColorStop(1, '#2a2430'); }
+    else if (is3d) { gg.addColorStop(0, l.variant === 'night' ? '#7fa8ff' : '#ff7be6'); gg.addColorStop(1, l.variant === 'night' ? '#1c2a7a' : '#a0107f'); }
+    else if (isEgg) { gg.addColorStop(0, '#ffae42'); gg.addColorStop(1, '#c42034'); }
+    else { gg.addColorStop(0, '#fff36b'); gg.addColorStop(1, '#e09a00'); }
+    ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(0, 0, 46, 0, 6.3); ctx.fill();
+    ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke();
+    if (!soon) {
+      ctx.shadowColor = isSpecial ? NEON_Y : NEON_M; ctx.shadowBlur = 16;
+      ctx.strokeStyle = isSpecial ? NEON_Y : NEON_M; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.arc(0, 0, 51, 0, 6.3); ctx.stroke();
+      ctx.shadowBlur = 0;
+    }
+    comicText(ctx, String(i + 1), 0, 2, 48, soon ? '#9a919c' : '#fff', INK, { lw: 8 });
+    if (is3d) {
+      ctx.fillStyle = NEON_Y; rr(ctx, 20, -54, 50, 28, 8); ctx.fill();
+      ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
+      comicText(ctx, '3D', 45, -39, 22, INK, NEON_Y, { lw: 2 });
+    } else if (isEgg) {
+      ctx.fillStyle = NEON_Y; rr(ctx, 6, -54, 84, 28, 8); ctx.fill();
+      ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
+      comicText(ctx, 'VAJÍČKA', 48, -39, 17, INK, NEON_Y, { lw: 2 });
+    }
     ctx.restore();
-    if (!soon && !is3d) for (let k = 0; k < 3; k++) star(ctx, x - 17 + k * 17, y - 38, 7, sv && sv.stars > k);
+
+    if (!soon && !isSpecial) {
+      for (let k = 0; k < 3; k++) star(ctx, x - 18 + k * 18, y - 42, 7.2, sv && sv.stars > k);
+    }
+
+    const nameTxt = t('levels.' + l.id + '.name');
+    ctx.save();
+    ctx.font = '800 13.5px ' + FONT_B;
+    const nw = Math.min(186, ctx.measureText(nameTxt).width + 20);
+    ctx.fillStyle = 'rgba(14,8,12,0.82)';
+    rr(ctx, x - nw / 2, y + 38, nw, 22, 8); ctx.fill();
+    ctx.lineWidth = 1.4; ctx.strokeStyle = isSpecial ? 'rgba(255,230,0,0.65)' : 'rgba(255,255,255,0.22)'; ctx.stroke();
+    ctx.fillStyle = soon ? '#b9b0bb' : (isSpecial ? NEON_Y : '#fff7e6');
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(nameTxt, x, y + 49);
+    ctx.restore();
   });
-  world.levels.forEach((l, i) => { const [x, y] = pos[i]; comicText(ctx, t('levels.' + l.id + '.name'), x, y + 48, 17, l.comingSoon ? '#b9b0bb' : (l.type === 'runner' ? NEON_Y : '#fff'), INK, { lw: 4 }); });
-  // Standalone prototype button (no level number / order): PROTOTYP: KABELOVÁ ROVNOVÁHA
-  const eb = { x: W / 2 - 222, y: 728, w: 444, h: 86 };
-  G.ui.engineBtn = eb;
+
+  // L11+ POD KAPOTOU card at the end of the winding trail
+  G.ui.engineBtn = eb.y < H + 40 && eb.y + eb.h > 100 ? eb : null;
   ctx.save();
-  ctx.translate(W / 2, eb.y + eb.h / 2); ctx.rotate(0.01);
+  ctx.translate(W / 2, eb.y + eb.h / 2); ctx.rotate(0.008);
   ctx.fillStyle = 'rgba(0,0,0,0.58)'; rr(ctx, -eb.w / 2 + 5, -eb.h / 2 + 7, eb.w, eb.h, 16); ctx.fill();
   const eg = ctx.createLinearGradient(-eb.w / 2, -eb.h / 2, eb.w / 2, eb.h / 2);
   eg.addColorStop(0, '#3a4a5e'); eg.addColorStop(0.55, '#253140'); eg.addColorStop(1, '#161d26');
   ctx.fillStyle = eg; rr(ctx, -eb.w / 2, -eb.h / 2, eb.w, eb.h, 16); ctx.fill();
   ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke();
   ctx.strokeStyle = '#ff9d2b'; ctx.lineWidth = 2.2; rr(ctx, -eb.w / 2 + 5, -eb.h / 2 + 5, eb.w - 10, eb.h - 10, 12); ctx.stroke();
-  comicText(ctx, t('engine.menuTitle'), 0, -10, 27, '#ffd166', INK, { shadow: '#10141c', lw: 6.5 });
+  comicText(ctx, t('engine.menuTitle'), 0, -10, 26, '#ffd166', INK, { shadow: '#10141c', lw: 6.5 });
   ctx.font = '800 13px ' + FONT_B; ctx.fillStyle = '#dbe7f5'; ctx.textAlign = 'center';
   ctx.fillText(t('engine.menuSub'), 0, 22);
   ctx.restore();
-  // Row 1: KARTA PEPY + ♥ PODPOŘ NÁS (1-tap straight to Boutique & Support)
+
+  ctx.restore(); // end scrollable map clip
+
+  if (scroll < MAP_MAX_SCROLL - 20) {
+    ctx.save();
+    const bgFade = ctx.createLinearGradient(0, H - 64, 0, H);
+    bgFade.addColorStop(0, 'rgba(8,3,14,0)');
+    bgFade.addColorStop(1, 'rgba(8,3,14,0.92)');
+    ctx.fillStyle = bgFade;
+    ctx.fillRect(0, H - 64, W, 64);
+    const bob = Math.sin(tt * 4) * 2.5;
+    ctx.fillStyle = 'rgba(18,10,16,0.92)';
+    rr(ctx, W / 2 - 102, H - 34 + bob, 204, 24, 12); ctx.fill();
+    ctx.lineWidth = 1.6; ctx.strokeStyle = 'rgba(255,230,0,0.75)'; ctx.stroke();
+    ctx.font = '800 11.5px ' + FONT_B; ctx.fillStyle = NEON_Y; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('▼  POSUŇ DOLŮ PRO L9–L11+  ▼', W / 2, H - 22 + bob);
+    ctx.restore();
+  }
+
+  // Pinned top header backdrop
+  const hg = ctx.createLinearGradient(0, 0, 0, 108);
+  hg.addColorStop(0, 'rgba(10,5,14,0.96)');
+  hg.addColorStop(0.84, 'rgba(10,5,14,0.88)');
+  hg.addColorStop(1, 'rgba(10,5,14,0)');
+  ctx.fillStyle = hg;
+  ctx.fillRect(0, 0, W, 108);
+
+  // Row 1: MŮJ SYČÁK + ♥ PODPOŘ NÁS
   const pb = { x: 68, y: 14, w: 196, h: 44 };
   G.ui.pepaBtn = pb;
   ctx.save();
@@ -519,15 +721,33 @@ function drawSelect(dt) {
   comicText(ctx, '♥ PODPOŘ NÁS', sb.x + sb.w / 2, sb.y + 24, 18, '#ffd984', INK, { lw: 4 });
   ctx.restore();
 
-  // Row 2: Compact centered status strip (LUP + Lives)
+  // Row 2: Compact centered status strip (LUP + real Lives countdown / ∞)
   ctx.save();
-  ctx.fillStyle = 'rgba(24,16,18,0.9)'; rr(ctx, 142, 65, 126, 28, 10); ctx.fill();
+  ctx.fillStyle = 'rgba(24,16,18,0.94)'; rr(ctx, 68, 65, 132, 30, 10); ctx.fill();
   ctx.lineWidth = 1.8; ctx.strokeStyle = '#f2c14e'; ctx.stroke();
-  comicText(ctx, '★ ' + (G.save.lup || 0) + ' LUP', 205, 81, 15, '#f2c14e', INK, { lw: 3 });
-  ctx.fillStyle = 'rgba(20,10,18,0.9)'; rr(ctx, 278, 65, 118, 28, 10); ctx.fill();
-  ctx.lineWidth = 1.8; ctx.strokeStyle = '#ff4d7d'; ctx.stroke();
-  comicText(ctx, '♥ ' + (G.save.lives ?? 5) + '/' + (G.save.maxLives || 5) + ' ŽIVOTŮ', 337, 81, 14, '#ff6b93', INK, { lw: 3 });
+  comicText(ctx, '★ ' + (G.save.lup || 0) + ' LUP', 134, 81, 15, '#f2c14e', INK, { lw: 3 });
+
+  const lb = { x: 210, y: 65, w: 262, h: 30 };
+  G.ui.livesBtn = lb;
+  ctx.fillStyle = lSt.isUnlimited ? 'rgba(54,36,8,0.96)' : 'rgba(26,10,20,0.94)';
+  rr(ctx, lb.x, lb.y, lb.w, lb.h, 10); ctx.fill();
+  ctx.lineWidth = 2; ctx.strokeStyle = lSt.isUnlimited ? NEON_Y : (lSt.isClub ? '#f2c14e' : '#ff4d7d'); ctx.stroke();
+
+  let livesLabel;
+  let livesCol = '#ff6b93';
+  if (lSt.isUnlimited) {
+    livesLabel = '∞ NEOMEZENÝ · ' + formatCountdown(lSt.unlimitedMs);
+    livesCol = NEON_Y;
+  } else if (lSt.lives < lSt.maxLives) {
+    livesLabel = '♥ ' + lSt.lives + '/' + lSt.maxLives + '  ·  +1 za ' + formatCountdown(lSt.nextLifeInMs);
+    livesCol = '#ff85a6';
+  } else {
+    livesLabel = '♥ ' + lSt.lives + '/' + lSt.maxLives + (lSt.isClub ? ' · TAJNEJ KLUB' : ' ŽIVOTŮ');
+    livesCol = lSt.isClub ? '#ffd97a' : '#ff6b93';
+  }
+  comicText(ctx, livesLabel, lb.x + lb.w / 2, lb.y + 16, 14.5, livesCol, INK, { lw: 3.2 });
   ctx.restore();
+
   G.ui.back = { x: 14, y: 14, w: 44, h: 44 }; roundBtn(ctx, G.ui.back, 'back');
   G.ui.mute = { x: W - 58, y: 14, w: 44, h: 44 }; roundBtn(ctx, G.ui.mute, 'sound', !G.save.muted);
 }
@@ -568,52 +788,34 @@ function drawHUD() {
     gx += pillW + 5;
   }
 
-  // Prominent comic Teeth HUD pill
+  // Expressive comic chrup HUD (actual glossy comic teeth + numeric fraction + golden '+' button)
   const leftRaw = Math.max(0, w.teethLeft());
-  const leftNum = Math.ceil(leftRaw);
-  const frac = Math.max(0, Math.min(1, leftRaw / w.teeth.budget));
-  const low = leftNum <= 3;
-  const pulse = low ? (0.5 + 0.5 * Math.sin(now * 9.5)) : 0;
-
-  const tx = Math.max(216, gx + 4), tw = (W - 104) - tx, ty = 11, th = 48;
+  const tx = Math.max(204, gx + 4);
+  const plusSize = 34;
+  const plusX = W - 104 - plusSize;
+  const tw = Math.max(150, plusX - 5 - tx);
+  const ty = 10, th = 50;
   U.teeth = { x: tx, y: ty, w: tw, h: th };
+  hudTeethJaw(ctx, tx, ty, tw, th, leftRaw, w.teeth.budget, w.teeth.par, now);
+
+  // Small round golden '+' button right next to chrup -> opens Zubařská pohotovost
+  U.teethPlus = { x: plusX, y: ty + (th - plusSize) / 2, w: plusSize, h: plusSize };
   ctx.save();
-  if (low) {
-    const sc = 1 + pulse * 0.03;
-    ctx.translate(tx + tw / 2, ty + th / 2);
-    ctx.scale(sc, sc);
-    ctx.translate(-(tx + tw / 2), -(ty + th / 2));
-  }
-  // Pill background (dark grimy metal/wood feel, warning red glow when low)
-  ctx.fillStyle = low ? ('rgba(' + Math.round(90 + pulse * 70) + ',14,22,0.92)') : 'rgba(28,18,22,0.92)';
-  rr(ctx, tx, ty, tw, th, 13); ctx.fill();
-  ctx.lineWidth = low ? 2.8 : 2.2;
-  ctx.strokeStyle = low ? ('rgba(255,' + Math.round(70 + pulse * 60) + ',50,0.98)') : 'rgba(255,230,0,0.48)';
+  const pcx = U.teethPlus.x + plusSize / 2, pcy = U.teethPlus.y + plusSize / 2;
+  ctx.fillStyle = 'rgba(0,0,0,0.48)';
+  ctx.beginPath(); ctx.arc(pcx + 1, pcy + 2, plusSize / 2, 0, 6.2832); ctx.fill();
+  const pg = ctx.createRadialGradient(pcx - 4, pcy - 5, 2, pcx, pcy, plusSize / 2);
+  pg.addColorStop(0, '#fff48f');
+  pg.addColorStop(0.55, '#f2c14e');
+  pg.addColorStop(1, '#c4830e');
+  ctx.fillStyle = pg;
+  ctx.beginPath(); ctx.arc(pcx, pcy, plusSize / 2, 0, 6.2832); ctx.fill();
+  ctx.lineWidth = 2.6; ctx.strokeStyle = INK; ctx.stroke();
+  ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(pcx - 7, pcy); ctx.lineTo(pcx + 7, pcy);
+  ctx.moveTo(pcx, pcy - 7); ctx.lineTo(pcx, pcy + 7);
   ctx.stroke();
-
-  // Comic chrup (teeth) icon on the left
-  chrup(ctx, tx + 27, ty + th / 2, frac, low);
-
-  // Sleek progress bar with 3-star par marker
-  const bx = tx + 54, bw = Math.max(54, tw - 104), by = ty + 23, bh = 13;
-  ctx.fillStyle = 'rgba(0,0,0,0.65)'; rr(ctx, bx, by, bw, bh, 6); ctx.fill();
-  const fillW = leftNum > 0 ? Math.max(6, bw * frac) : 0;
-  if (fillW > 0) {
-    const gg = ctx.createLinearGradient(bx, 0, bx + bw, 0);
-    if (low) { gg.addColorStop(0, '#ff2b4a'); gg.addColorStop(1, '#ff7b00'); }
-    else { gg.addColorStop(0, '#f59e0b'); gg.addColorStop(1, NEON_Y); }
-    ctx.fillStyle = gg; rr(ctx, bx, by, fillW, bh, 6); ctx.fill();
-  }
-  // 3-star threshold marker
-  const parFrac = Math.max(0, Math.min(1, 1 - w.teeth.par / w.teeth.budget));
-  const px = bx + bw * parFrac;
-  ctx.fillStyle = '#fff'; ctx.fillRect(px - 1, by - 2, 2, bh + 4);
-  star(ctx, px, by - 7, 6.2, frac >= parFrac && leftNum > 0);
-  ctx.lineWidth = 2; ctx.strokeStyle = INK; rr(ctx, bx, by, bw, bh, 6); ctx.stroke();
-
-  // Bold, super readable tooth counter on the right
-  const numCol = low ? (pulse > 0.5 ? '#ff5544' : '#ffd040') : '#fffdf0';
-  comicText(ctx, String(leftNum), tx + tw - 24, ty + th / 2 + 1, low ? 34 : 31, numCol, INK, { lw: 6 });
   ctx.restore();
 
   // Active booster pills (below slim HUD)
@@ -766,67 +968,220 @@ function drawModal(dt) {
 }
 function drawLastChance(dt) {
   const lc = G.lastChance; lc.t += dt; const I = G.A.imgs;
-  ctx.fillStyle = 'rgba(5,0,12,' + Math.min(0.8, lc.t * 2.5) + ')'; ctx.fillRect(0, 0, W, H);
-  const k = Math.min(1, lc.t * 3.5), ease = 1 - Math.pow(1 - k, 3);
-  ctx.save(); ctx.translate(0, (1 - ease) * 90); ctx.globalAlpha = k;
+  const manual = Boolean(lc.manual);
+  ctx.fillStyle = 'rgba(6,2,14,' + Math.min(0.84, lc.t * 3) + ')'; ctx.fillRect(0, 0, W, H);
+  const k = Math.min(1, lc.t * 3.8), ease = 1 - Math.pow(1 - k, 3);
+  ctx.save(); ctx.translate(0, (1 - ease) * 80); ctx.globalAlpha = k;
 
-  // Syčák portrait/cackle at top with comic desperate/toothless vibe
   const heroImg = I.hero_cackle || I.hero_crawl;
   if (heroImg) {
-    const s = 1 + Math.sin(lc.t * 6) * 0.015;
-    const ww = 235 * s, hh = ww * heroImg.height / heroImg.width;
-    ctx.save(); ctx.translate(W / 2 - 58, 226); ctx.rotate(-0.04 + Math.sin(lc.t * 4) * 0.025);
+    const s = 1 + Math.sin(lc.t * 5.5) * 0.015;
+    const ww = 210 * s, hh = ww * heroImg.height / heroImg.width;
+    ctx.save(); ctx.translate(W / 2 - 58, 176); ctx.rotate(-0.04 + Math.sin(lc.t * 4) * 0.02);
     ctx.drawImage(heroImg, -ww / 2, -hh / 2, ww, hh);
     ctx.restore();
   }
-  // Flying comic tooth + cracked chrup badge on the right
   ctx.save();
-  ctx.translate(W / 2 + 95, 195 + Math.sin(lc.t * 4.5) * 6);
-  ctx.rotate(0.18);
-  tooth(ctx, 0, 0, 2.5);
-  // Comic crack on the flying tooth
-  ctx.strokeStyle = '#ff2b4a'; ctx.lineWidth = 3;
-  ctx.beginPath(); ctx.moveTo(-4, -14); ctx.lineTo(3, -2); ctx.lineTo(-3, 8); ctx.stroke();
-  comicText(ctx, '0!', 28, -22, 34, '#ff453a', INK, { lw: 6 });
+  ctx.translate(W / 2 + 94, 160 + Math.sin(lc.t * 4.5) * 5);
+  ctx.rotate(0.16);
+  tooth(ctx, 0, 0, 2.35);
+  if (!manual) {
+    ctx.strokeStyle = '#ff2b4a'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(-4, -14); ctx.lineTo(3, -2); ctx.lineTo(-3, 8); ctx.stroke();
+  }
+  comicText(ctx, manual ? '+6!' : '0!', 28, -20, 32, manual ? NEON_Y : '#ff453a', INK, { lw: 6 });
   ctx.restore();
 
-  // Main comic dirty-paper panel
-  const px = 32, py = 360, pw = W - 64, ph = 486;
-  ctx.fillStyle = 'rgba(0,0,0,0.6)'; rr(ctx, px + 6, py + 8, pw, ph, 22); ctx.fill();
-  ctx.fillStyle = PAPER; rr(ctx, px, py, pw, ph, 22); ctx.fill();
-  grimeRR(ctx, px, py, pw, ph, 22);
-  ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke();
+  const hasSpare = (G.save.spareTeeth || 0) > 0;
+  const px = 22, py = 278, pw = W - 44, ph = hasSpare ? (manual ? 580 : 618) : (manual ? 520 : 562);
+  ctx.fillStyle = 'rgba(0,0,0,0.62)'; rr(ctx, px + 6, py + 8, pw, ph, 24); ctx.fill();
+  ctx.fillStyle = PAPER; rr(ctx, px, py, pw, ph, 24); ctx.fill();
+  grimeRR(ctx, px, py, pw, ph, 24);
+  ctx.lineWidth = 4.2; ctx.strokeStyle = INK; ctx.stroke();
 
-  comicText(ctx, t('ui.lastChanceTitle'), W / 2, py + 8, 38, '#ff453a', INK, { shadow: NEON_Y, lw: 8 });
-  ctx.font = '800 16px ' + FONT_B; ctx.fillStyle = '#5c1824'; ctx.textAlign = 'center';
-  ctx.fillText(t('ui.lastChanceSub'), W / 2, py + 58);
+  comicText(ctx, 'ZUBAŘSKÁ POHOTOVOST', W / 2, py + 12, 36, '#ff453a', INK, { shadow: NEON_Y, lw: 7.5 });
 
-  // Sarcastic Syčák quip inside panel
-  ctx.font = 'italic 700 16px ' + FONT_B; ctx.fillStyle = '#1e140e';
-  const qLines = wrap(ctx, '„' + t('ui.lastChanceQuip') + '“', pw - 48);
-  qLines.forEach((l, i) => ctx.fillText(l, W / 2, py + 92 + i * 22));
+  ctx.fillStyle = '#241219';
+  rr(ctx, W / 2 - 148, py + 48, 296, 30, 11); ctx.fill();
+  ctx.lineWidth = 2; ctx.strokeStyle = '#f2c14e'; ctx.stroke();
+  comicText(ctx, 'NOUZOVEJ CHRUP  ·  29 KČ', W / 2, py + 64, 18, '#ffd86b', INK, { lw: 3.5 });
+
+  const gap = 10;
+  const cw = Math.floor((pw - 36 - gap * 2) / 3);
+  const ch = 166;
+  const cx0 = px + 18;
+  const cy = py + 96;
+  const cards = [
+    { title: '+6 ZUBŮ', sub1: 'hned do', sub2: 'levelu', draw: drawGlowingChrupIcon },
+    { title: '15 MIN ∞', sub1: 'neomezený', sub2: 'životy', draw: drawUnlimitedHeartIcon },
+    { title: '1× KAŽDEJ', sub1: 'VD-41, kafe', sub2: 'a barva', draw: drawMiniBoostersIcon },
+  ];
+
+  cards.forEach((c, idx) => {
+    const x = cx0 + idx * (cw + gap);
+    ctx.save();
+    ctx.fillStyle = 'rgba(0,0,0,0.34)'; rr(ctx, x + 3, cy + 4, cw, ch, 15); ctx.fill();
+    const cg = ctx.createLinearGradient(x, cy, x, cy + ch);
+    cg.addColorStop(0, '#321822');
+    cg.addColorStop(1, '#190b12');
+    ctx.fillStyle = cg; rr(ctx, x, cy, cw, ch, 15); ctx.fill();
+    ctx.lineWidth = 2.8; ctx.strokeStyle = INK; ctx.stroke();
+    ctx.lineWidth = 1.4; ctx.strokeStyle = 'rgba(242,193,78,0.58)'; rr(ctx, x + 3, cy + 3, cw - 6, ch - 6, 12); ctx.stroke();
+
+    c.draw(ctx, x + cw / 2, cy + 46, 1.05);
+    comicText(ctx, c.title, x + cw / 2, cy + 104, 21, NEON_Y, INK, { lw: 4.5 });
+
+    ctx.font = '800 13px ' + FONT_B;
+    ctx.fillStyle = '#f8ecd4';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(c.sub1, x + cw / 2, cy + 131);
+    ctx.fillText(c.sub2, x + cw / 2, cy + 148);
+    ctx.restore();
+  });
 
   const U = G.ui;
-  const bx = px + 24, bw = pw - 48;
+  const bx = px + 22, bw = pw - 44;
+  let btnY = cy + ch + 18;
 
-  // 1) 1-tap Nouzovej chrup (+6 teeth · 29 Kč, demo revives +6 teeth right away)
-  U.lcShop = { x: bx, y: py + 158, w: bw, h: 66 };
-  button(ctx, U.lcShop, t('ui.lastChanceShop'), { size: 24, pulse: true });
+  if (hasSpare) {
+    U.lcSpare = { x: bx, y: btnY, w: bw, h: 52 };
+    button(ctx, U.lcSpare, 'POUŽÍT REZERVNÍ CHRUP (+6) · MÁŠ ' + G.save.spareTeeth + '×', { size: 20, alt: true });
+    btnY += 64;
+  } else {
+    U.lcSpare = null;
+  }
 
-  // Honest demo pill right under Nouzovej chrup
-  ctx.fillStyle = 'rgba(20,10,22,0.86)';
-  rr(ctx, W / 2 - 188, py + 232, 376, 28, 11); ctx.fill();
-  ctx.lineWidth = 1.6; ctx.strokeStyle = NEON_Y; ctx.stroke();
-  ctx.font = '700 12.5px ' + FONT_B; ctx.fillStyle = NEON_Y; ctx.textAlign = 'center';
-  ctx.fillText(t('ui.lastChanceShopNote'), W / 2, py + 250);
+  U.lcShop = { x: bx, y: btnY, w: bw, h: 66 };
+  button(ctx, U.lcShop, 'KOUPIT ZA 29 KČ', { size: 28, pulse: true });
 
-  // 2) Open Boutique & Support
-  U.lcBoutique = { x: bx, y: py + 276, w: bw, h: 56 };
-  button(ctx, U.lcBoutique, 'OTEVŘÍT BUTIK & PODPORU', { size: 22, alt: true });
+  ctx.save();
+  ctx.font = '700 12px ' + FONT_B;
+  ctx.fillStyle = '#3c2416';
+  ctx.textAlign = 'center';
+  const noteLines = wrap(ctx, 'Jednorázová platba přes Stripe · 100 % bez reklam · Podporuješ nezávislou českou hru Apps by KaZ', bw - 4);
+  noteLines.forEach((line, i) => ctx.fillText(line, W / 2, btnY + 86 + i * 16));
+  ctx.restore();
 
-  // 3) Clear Try Again button
-  U.lcRetry = { x: W / 2 - 120, y: py + 356, w: 240, h: 54 };
-  button(ctx, U.lcRetry, t('ui.lastChanceRetry'), { size: 24, disabled: false });
+  const retryY = btnY + 132;
+  U.lcRetry = { x: bx + 18, y: retryY, w: bw - 36, h: 52 };
+  button(ctx, U.lcRetry, manual ? 'ZAVŘÍT A HRÁT DÁL' : 'ZKUSIT ZNOVA ZADARMO', { size: 21, alt: true });
+
+  if (!manual) {
+    const lSt = syncLives(G.save);
+    ctx.font = '700 12px ' + FONT_B;
+    ctx.fillStyle = '#5c2632';
+    ctx.textAlign = 'center';
+    const lifeHint = lSt.isUnlimited
+      ? 'Máš neomezený životy (∞ ' + formatCountdown(lSt.unlimitedMs) + ') · restart tě nic nestojí'
+      : 'Restart levelu za 1 život · Máš ♥ ' + lSt.lives + '/' + lSt.maxLives + (lSt.lives < lSt.maxLives ? (' (+1 za ' + formatCountdown(lSt.nextLifeInMs) + ')') : '');
+    ctx.fillText(lifeHint, W / 2, retryY + 70);
+  }
+
+  ctx.restore();
+}
+
+function drawLivesModal(dt) {
+  const m = G.livesModal; m.t += dt;
+  const lSt = syncLives(G.save);
+  ctx.fillStyle = 'rgba(6,2,14,' + Math.min(0.82, m.t * 3) + ')'; ctx.fillRect(0, 0, W, H);
+  const k = Math.min(1, m.t * 4), ease = 1 - Math.pow(1 - k, 3);
+  ctx.save(); ctx.translate(0, (1 - ease) * 60); ctx.globalAlpha = k;
+
+  const px = 28, py = 200, pw = W - 56, ph = 528;
+  ctx.fillStyle = 'rgba(0,0,0,0.6)'; rr(ctx, px + 6, py + 8, pw, ph, 24); ctx.fill();
+  ctx.fillStyle = PAPER; rr(ctx, px, py, pw, ph, 24); ctx.fill();
+  grimeRR(ctx, px, py, pw, ph, 24);
+  ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke();
+
+  comicText(ctx, lSt.lives <= 0 ? 'DOŠLY ŽIVOTY!' : 'ENERGIE A ŽIVOTY', W / 2, py + 12, 36, '#ff4d7d', INK, { shadow: NEON_Y, lw: 7.5 });
+
+  const sx = px + 22, sy = py + 56, sw = pw - 44, sh = 112;
+  ctx.fillStyle = '#241219'; rr(ctx, sx, sy, sw, sh, 16); ctx.fill();
+  ctx.lineWidth = 2.6; ctx.strokeStyle = lSt.isUnlimited ? NEON_Y : '#f2c14e'; ctx.stroke();
+
+  drawUnlimitedHeartIcon(ctx, sx + 52, sy + sh / 2, 1.15);
+  ctx.textAlign = 'left';
+  if (lSt.isUnlimited) {
+    comicText(ctx, '∞ NEOMEZENÝ ŽIVOTY', sx + 104, sy + 36, 23, NEON_Y, INK, { align: 'left', lw: 4.5 });
+    ctx.font = '800 16px ' + FONT_B; ctx.fillStyle = '#fff5d6';
+    ctx.fillText('Zbývá ještě: ' + formatCountdown(lSt.unlimitedMs), sx + 104, sy + 70);
+  } else {
+    comicText(ctx, '♥ ' + lSt.lives + ' / ' + lSt.maxLives + (lSt.isClub ? ' (TAJNEJ KLUB)' : ' ŽIVOTŮ'), sx + 104, sy + 34, 24, '#ff7ba0', INK, { align: 'left', lw: 4.5 });
+    ctx.font = '800 15px ' + FONT_B; ctx.fillStyle = '#fff5d6';
+    if (lSt.lives < lSt.maxLives) {
+      ctx.fillText('+1 ♥ za ' + formatCountdown(lSt.nextLifeInMs), sx + 104, sy + 64);
+    } else {
+      ctx.fillText('Plná nádrž! Můžeš hned vyrazit.', sx + 104, sy + 64);
+    }
+    ctx.font = '700 12px ' + FONT_B; ctx.fillStyle = '#d4bca0';
+    ctx.fillText(lSt.isClub ? 'Klubový dobíjení: 1 život každých 10 minut' : 'Dobíjení: 1 život / 20 min (v Klubu za 10 min)', sx + 104, sy + 90);
+  }
+
+  const ox = px + 22, oy = sy + sh + 18, ow = pw - 44, oh = 152;
+  ctx.fillStyle = '#1b1124'; rr(ctx, ox, oy, ow, oh, 16); ctx.fill();
+  ctx.lineWidth = 2.6; ctx.strokeStyle = '#f2c14e'; ctx.stroke();
+  comicText(ctx, 'PLNÁ ENERGIE NA VEČER · 49 KČ', W / 2, oy + 26, 22, '#ffd86b', INK, { lw: 4.5 });
+  ctx.font = '700 14px ' + FONT_B; ctx.fillStyle = '#f6ead8'; ctx.textAlign = 'center';
+  wrap(ctx, '2 hodiny neomezených životů na všechny hádanky i zdrhačky + 1× VD-41, Káva a Barva.', ow - 28).forEach((l, i) => ctx.fillText(l, W / 2, oy + 58 + i * 20));
+
+  const U = G.ui;
+  U.lmEnergy = { x: ox + 16, y: oy + 96, w: ow - 32, h: 46 };
+  button(ctx, U.lmEnergy, 'KOUPIT ZA 49 KČ (STRIPE)', { size: 22, pulse: true });
+
+  U.lmClub = { x: px + 22, y: oy + oh + 16, w: pw - 44, h: 50 };
+  button(ctx, U.lmClub, 'PEPŮV TAJNEJ KLUB (MAX 8 ♥ · 10 MIN)', { size: 19, alt: true });
+
+  U.lmClose = { x: W / 2 - 105, y: oy + oh + 80, w: 210, h: 48 };
+  button(ctx, U.lmClose, 'ZAVŘÍT', { size: 22 });
+
+  ctx.restore();
+}
+
+function drawPaidModal(dt) {
+  const m = G.paidModal; m.t += dt; const I = G.A.imgs;
+  ctx.fillStyle = 'rgba(6,2,14,' + Math.min(0.86, m.t * 3) + ')'; ctx.fillRect(0, 0, W, H);
+  const k = Math.min(1, m.t * 4), ease = 1 - Math.pow(1 - k, 3);
+  ctx.save(); ctx.translate(0, (1 - ease) * 70); ctx.globalAlpha = k;
+
+  const heroImg = I.hero_cackle || I.hero_portrait;
+  if (heroImg) {
+    const ww = 215, hh = ww * heroImg.height / heroImg.width;
+    ctx.save(); ctx.translate(W / 2, 182); ctx.rotate(Math.sin(m.t * 5) * 0.03);
+    ctx.drawImage(heroImg, -ww / 2, -hh / 2, ww, hh);
+    ctx.restore();
+  }
+
+  const rewards = m.rewards || [];
+  const px = 26, py = 286, pw = W - 52, ph = Math.max(410, 290 + rewards.length * 42);
+  ctx.fillStyle = 'rgba(0,0,0,0.62)'; rr(ctx, px + 6, py + 8, pw, ph, 24); ctx.fill();
+  ctx.fillStyle = PAPER; rr(ctx, px, py, pw, ph, 24); ctx.fill();
+  grimeRR(ctx, px, py, pw, ph, 24);
+  ctx.lineWidth = 4.2; ctx.strokeStyle = INK; ctx.stroke();
+
+  comicText(ctx, 'DÍKY ZA PODPORU!', W / 2, py + 10, 40, NEON_Y, INK, { shadow: NEON_M, lw: 8 });
+  ctx.fillStyle = '#241219'; rr(ctx, px + 26, py + 48, pw - 52, 32, 11); ctx.fill();
+  ctx.lineWidth = 2; ctx.strokeStyle = '#f2c14e'; ctx.stroke();
+  comicText(ctx, (m.item ? m.item.name.toUpperCase() : 'BALÍČEK') + ' AKTIVNÍ', W / 2, py + 65, 18, '#ffd86b', INK, { lw: 3.5 });
+
+  let ry = py + 104;
+  for (const rText of rewards) {
+    ctx.fillStyle = 'rgba(30,16,22,0.92)';
+    rr(ctx, px + 22, ry, pw - 44, 34, 10); ctx.fill();
+    ctx.lineWidth = 1.6; ctx.strokeStyle = 'rgba(242,193,78,0.65)'; ctx.stroke();
+    ctx.font = '800 13.5px ' + FONT_B;
+    ctx.fillStyle = NEON_Y; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.fillText('✓', px + 34, ry + 18);
+    ctx.fillStyle = '#fff8e6';
+    ctx.fillText(rText, px + 54, ry + 18);
+    ry += 42;
+  }
+
+  ctx.font = '700 12.5px ' + FONT_B; ctx.fillStyle = '#3c2416'; ctx.textAlign = 'center';
+  ctx.fillText('Díky tobě zůstává Syčák lasičák 100 % bez reklam · Apps by KaZ', W / 2, py + ph - 92);
+
+  G.ui.paidOk = { x: px + 46, y: py + ph - 72, w: pw - 92, h: 56 };
+  button(ctx, G.ui.paidOk, 'JEDEM DÁL!', { size: 28, pulse: true });
 
   ctx.restore();
 }
@@ -890,6 +1245,8 @@ G.api = {
   music() { return sfx.musicState(); },
   runner() { return G.runner ? G.runner.snapshot() : null; },
   openRunner(variant = 'garden') { G.state = 'runner'; G.runner.openIntro(variant); },
+  eggShooter() { return G.eggShooter ? G.eggShooter.snapshot() : null; },
+  openEggShooter() { G.state = 'egg-shooter'; G.eggShooter.openIntro(); },
   useVD41() { return useVD41(); },
   world() { return G.world; },
   engine() { return G.engine ? G.engine.snapshot() : null; },

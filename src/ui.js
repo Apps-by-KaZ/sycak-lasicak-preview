@@ -1,5 +1,5 @@
 // Canvas UI kit: comic paper bubbles, buttons, icons.
-import { W, H, HUD_H } from './const.js?v=20261222a';
+import { W, H, HUD_H } from './const.js?v=20261222b';
 
 export const FONT_T = 'Bangers, Impact, sans-serif';
 export const FONT_B = 'Nunito, Arial, sans-serif';
@@ -167,4 +167,327 @@ export function bubble(ctx, spec) {
   else if (spec.footer) { ctx.font = 'italic 600 12px ' + FONT_B; ctx.fillStyle = 'rgba(30,20,14,0.55)'; ctx.textAlign = 'right'; ctx.fillText(spec.footer, bx + bw - pad, by + bh - 8); }
   ctx.restore();
   return { box: { x: bx, y: by, w: bw, h: bh }, btn };
+}
+
+// ---------- Komiksový chrup do hlavního HUDu ----------
+export function hudTeethJaw(ctx, x, y, w, h, leftRaw, budget, par, now) {
+  const safeBudget = Math.max(1, budget || 1);
+  const leftClamped = Math.max(0, leftRaw);
+  const leftNum = Math.ceil(leftClamped);
+  const frac = Math.max(0, Math.min(1, leftClamped / safeBudget));
+  const low = leftNum <= 3;
+  const pulse = low ? (0.5 + 0.5 * Math.sin(now * 10)) : 0;
+  const shakeX = low && leftNum > 0 ? Math.sin(now * 38) * 1.4 : 0;
+  const shakeY = low && leftNum > 0 ? Math.cos(now * 31) * 0.8 : 0;
+
+  ctx.save();
+  ctx.translate(shakeX, shakeY);
+  if (low) {
+    const sc = 1 + pulse * 0.025;
+    ctx.translate(x + w / 2, y + h / 2);
+    ctx.scale(sc, sc);
+    ctx.translate(-(x + w / 2), -(y + h / 2));
+  }
+
+  // Outer comic wooden/metal badge frame
+  ctx.fillStyle = 'rgba(0,0,0,0.52)';
+  rr(ctx, x + 2, y + 3, w, h, 14);
+  ctx.fill();
+
+  const bg = ctx.createLinearGradient(x, y, x, y + h);
+  if (low) {
+    bg.addColorStop(0, 'rgba(' + Math.round(115 + pulse * 65) + ',20,30,0.96)');
+    bg.addColorStop(1, 'rgba(42,8,14,0.96)');
+  } else {
+    bg.addColorStop(0, 'rgba(46,24,28,0.96)');
+    bg.addColorStop(1, 'rgba(20,10,16,0.96)');
+  }
+  ctx.fillStyle = bg;
+  rr(ctx, x, y, w, h, 14);
+  ctx.fill();
+
+  ctx.lineWidth = low ? 2.8 : 2.3;
+  ctx.strokeStyle = low ? ('rgba(255,' + Math.round(72 + pulse * 70) + ',58,1)') : '#f2c14e';
+  ctx.stroke();
+
+  // Dark comic mouth cavity on the left
+  const numW = w >= 188 ? 64 : 56;
+  const jx = x + 7, jy = y + 6, jw = Math.max(82, w - numW - 14), jh = h - 12;
+
+  ctx.save();
+  rr(ctx, jx, jy, jw, jh, 9);
+  ctx.clip();
+
+  // Deep mouth interior
+  const mg = ctx.createLinearGradient(jx, jy, jx, jy + jh);
+  mg.addColorStop(0, '#4a0f1f');
+  mg.addColorStop(0.35, '#260811');
+  mg.addColorStop(1, '#120307');
+  ctx.fillStyle = mg;
+  ctx.fillRect(jx, jy, jw, jh);
+
+  // Pinkish-red upper gum line
+  const gumH = 8;
+  const gg = ctx.createLinearGradient(jx, jy, jx, jy + gumH + 3);
+  gg.addColorStop(0, '#d9536f');
+  gg.addColorStop(1, '#8c2238');
+  ctx.fillStyle = gg;
+  ctx.fillRect(jx, jy, jw, gumH);
+
+  // Upper row of 8 sculpted comic teeth
+  const count = 8;
+  const padX = 4;
+  const slotW = (jw - padX * 2) / count;
+  const aliveFloat = frac * count;
+
+  for (let i = 0; i < count; i++) {
+    const tx = jx + padX + i * slotW;
+    const cx = tx + slotW / 2;
+    const isCanine = i === 0 || i === count - 1;
+    const isFront = i === 3 || i === 4;
+    const fullH = isCanine ? jh - 8 : (isFront ? jh - 11 : jh - 13);
+    const toothFill = aliveFloat - i; // > 0.65 intact, 0..0.65 chipped/cracked, <= 0 missing
+
+    if (toothFill <= 0.04 || leftNum <= 0) {
+      // Dark empty socket + tiny gum notch
+      ctx.fillStyle = 'rgba(0,0,0,0.62)';
+      rr(ctx, tx + 1.5, jy + gumH - 2, slotW - 3, 7, 3);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(180,55,80,0.55)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(tx + 2, jy + gumH - 1);
+      ctx.quadraticCurveTo(cx, jy + gumH + 3, tx + slotW - 2, jy + gumH - 1);
+      ctx.stroke();
+      continue;
+    }
+
+    const chipped = toothFill < 0.72;
+    const tw = slotW - 2.2;
+    const th = chipped ? Math.max(8, fullH * 0.68) : fullH;
+    const topY = jy + gumH - 2;
+
+    // Tooth glossy fill
+    const tg = ctx.createLinearGradient(tx, topY, tx, topY + th);
+    if (low) {
+      tg.addColorStop(0, '#fff7e6');
+      tg.addColorStop(1, '#f0c79c');
+    } else if (chipped) {
+      tg.addColorStop(0, '#fffcf0');
+      tg.addColorStop(1, '#e5d3a8');
+    } else {
+      tg.addColorStop(0, '#ffffff');
+      tg.addColorStop(0.65, '#fff9e6');
+      tg.addColorStop(1, '#e9dab8');
+    }
+    ctx.fillStyle = tg;
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.7;
+
+    ctx.beginPath();
+    ctx.moveTo(tx + 1.1, topY);
+    ctx.lineTo(tx + 1.1 + tw, topY);
+    if (isCanine && !chipped) {
+      // Sharp comic weasel fang
+      ctx.lineTo(tx + 1.1 + tw * 0.85, topY + th * 0.62);
+      ctx.lineTo(cx, topY + th + 1);
+      ctx.lineTo(tx + 1.1 + tw * 0.15, topY + th * 0.62);
+    } else if (chipped) {
+      // Jagged broken tooth edge
+      ctx.lineTo(tx + 1.1 + tw * 0.92, topY + th * 0.75);
+      ctx.lineTo(cx + tw * 0.15, topY + th * 0.45);
+      ctx.lineTo(cx - tw * 0.1, topY + th);
+      ctx.lineTo(tx + 1.1 + tw * 0.12, topY + th * 0.72);
+    } else {
+      ctx.lineTo(tx + 1.1 + tw * 0.9, topY + th - 2);
+      ctx.quadraticCurveTo(cx, topY + th + 2.2, tx + 1.1 + tw * 0.1, topY + th - 2);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Crisp comic enamel specular highlight
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    ctx.fillRect(tx + 2.8, topY + 2, Math.max(1.5, tw * 0.22), Math.max(4, th * 0.42));
+
+    // Comic crack on chipped tooth
+    if (chipped) {
+      ctx.strokeStyle = '#3b1d14';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.moveTo(cx - 1, topY + 1);
+      ctx.lineTo(cx + 1.4, topY + th * 0.45);
+      ctx.lineTo(cx - 0.8, topY + th * 0.75);
+      ctx.stroke();
+    }
+  }
+
+  // Subtle lower gum/tongue hint at bottom of dark mouth
+  ctx.fillStyle = 'rgba(180,45,75,0.28)';
+  ctx.beginPath();
+  ctx.ellipse(jx + jw / 2, jy + jh + 3, jw * 0.36, 7, 0, Math.PI, 0);
+  ctx.fill();
+  ctx.restore();
+
+  // Jaw outline
+  ctx.lineWidth = 2.2;
+  ctx.strokeStyle = INK;
+  rr(ctx, jx, jy, jw, jh, 9);
+  ctx.stroke();
+
+  // 3-star par marker on bottom edge of jaw
+  if (par && par < safeBudget) {
+    const parFrac = Math.max(0, Math.min(1, 1 - par / safeBudget));
+    const px = jx + 4 + (jw - 8) * parFrac;
+    star(ctx, px, jy + jh - 1, 5.2, frac >= parFrac && leftNum > 0);
+  }
+
+  // Clear, bold numeric fraction on the right (e.g. "14/19")
+  const nx = jx + jw + numW / 2 + 2;
+  const numCol = low ? (pulse > 0.5 ? '#ff594d' : '#ffd84d') : '#fffdf0';
+  comicText(ctx, leftNum + '/' + safeBudget, nx, y + h / 2 + 1, numW >= 62 ? 23 : 20, numCol, INK, { lw: 5 });
+
+  ctx.restore();
+}
+
+// ---------- Mini komiksové ikony pro Zubařskou pohotovost ----------
+export function drawGlowingChrupIcon(ctx, cx, cy, scale = 1) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(scale, scale);
+  // Warm golden aura
+  const aura = ctx.createRadialGradient(0, 0, 4, 0, 0, 30);
+  aura.addColorStop(0, 'rgba(255,230,90,0.85)');
+  aura.addColorStop(0.6, 'rgba(255,190,40,0.28)');
+  aura.addColorStop(1, 'rgba(255,190,40,0)');
+  ctx.fillStyle = aura;
+  ctx.beginPath(); ctx.arc(0, 0, 30, 0, 6.2832); ctx.fill();
+
+  // Dark mouth frame
+  ctx.fillStyle = '#330c16';
+  rr(ctx, -24, -14, 48, 28, 9); ctx.fill();
+  ctx.lineWidth = 2.6; ctx.strokeStyle = INK; ctx.stroke();
+
+  // Upper gum
+  ctx.fillStyle = '#c8425e';
+  rr(ctx, -22, -12, 44, 7, 4); ctx.fill();
+
+  // 5 gleaming white teeth
+  const xs = [-16, -8, 0, 8, 16];
+  xs.forEach((tx, idx) => {
+    const h = idx === 0 || idx === 4 ? 17 : 15;
+    ctx.fillStyle = '#ffffff';
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.9;
+    ctx.beginPath();
+    ctx.moveTo(tx - 3.8, -8);
+    ctx.lineTo(tx + 3.8, -8);
+    if (idx === 0 || idx === 4) {
+      ctx.lineTo(tx + 2.8, 1);
+      ctx.lineTo(tx, -8 + h);
+      ctx.lineTo(tx - 2.8, 1);
+    } else {
+      ctx.lineTo(tx + 3.2, -8 + h - 2);
+      ctx.quadraticCurveTo(tx, -8 + h + 2, tx - 3.2, -8 + h - 2);
+    }
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+  });
+
+  // 4-point sparkle
+  ctx.fillStyle = '#ffe600';
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.moveTo(19, -20); ctx.lineTo(21, -14); ctx.lineTo(27, -12); ctx.lineTo(21, -10);
+  ctx.lineTo(19, -4); ctx.lineTo(17, -10); ctx.lineTo(11, -12); ctx.lineTo(17, -14);
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.restore();
+}
+
+export function drawUnlimitedHeartIcon(ctx, cx, cy, scale = 1) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(scale, scale);
+  // Golden heart glow
+  const aura = ctx.createRadialGradient(0, 0, 4, 0, 0, 30);
+  aura.addColorStop(0, 'rgba(255,90,140,0.6)');
+  aura.addColorStop(1, 'rgba(255,90,140,0)');
+  ctx.fillStyle = aura;
+  ctx.beginPath(); ctx.arc(0, 0, 30, 0, 6.2832); ctx.fill();
+
+  // Golden-pink heart
+  const hg = ctx.createLinearGradient(0, -18, 0, 20);
+  hg.addColorStop(0, '#ffe36e');
+  hg.addColorStop(0.55, '#ff8e3c');
+  hg.addColorStop(1, '#e82c6a');
+  ctx.fillStyle = hg;
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.8;
+  ctx.beginPath();
+  ctx.moveTo(0, 19);
+  ctx.bezierCurveTo(-24, 6, -25, -17, -10, -17);
+  ctx.bezierCurveTo(-3, -17, 0, -11, 0, -9);
+  ctx.bezierCurveTo(0, -11, 3, -17, 10, -17);
+  ctx.bezierCurveTo(25, -17, 24, 6, 0, 19);
+  ctx.closePath();
+  ctx.fill(); ctx.stroke();
+
+  // Gloss
+  ctx.fillStyle = 'rgba(255,255,255,0.55)';
+  ctx.beginPath(); ctx.ellipse(-9, -8, 4.5, 2.5, -0.5, 0, 6.2832); ctx.fill();
+
+  // Lightning bolt overlay
+  ctx.fillStyle = '#fff36b';
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(3, -13); ctx.lineTo(-6, 1); ctx.lineTo(1, 1);
+  ctx.lineTo(-3, 14); ctx.lineTo(9, -2); ctx.lineTo(2, -2);
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.restore();
+}
+
+export function drawMiniBoostersIcon(ctx, cx, cy, scale = 1) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(scale, scale);
+
+  // 1) Left: VD-41 spray can
+  ctx.save();
+  ctx.translate(-17, 2); ctx.rotate(-0.14);
+  ctx.fillStyle = '#2563eb'; rr(ctx, -7, -13, 14, 24, 3); ctx.fill();
+  ctx.fillStyle = '#ffd21a'; ctx.fillRect(-7, -5, 14, 8);
+  ctx.fillStyle = '#d4d8e2'; ctx.fillRect(-4, -17, 8, 4);
+  ctx.lineWidth = 2; ctx.strokeStyle = INK; rr(ctx, -7, -13, 14, 24, 3); ctx.stroke();
+  ctx.strokeStyle = '#ef233c'; ctx.lineWidth = 2.2;
+  ctx.beginPath(); ctx.moveTo(2, -16); ctx.lineTo(11, -21); ctx.stroke();
+  ctx.restore();
+
+  // 2) Center: Steaming coffee mug
+  ctx.save();
+  ctx.translate(0, 5);
+  ctx.strokeStyle = INK; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(8, 0, 5, -1.3, 1.3); ctx.stroke();
+  ctx.fillStyle = '#9c5a2b'; rr(ctx, -8, -10, 16, 19, 4); ctx.fill();
+  ctx.strokeStyle = INK; rr(ctx, -8, -10, 16, 19, 4); ctx.stroke();
+  ctx.fillStyle = '#4a2511'; ctx.fillRect(-6, -8, 12, 4);
+  // Steam curls
+  ctx.strokeStyle = '#fff5d6'; ctx.lineWidth = 1.7;
+  ctx.beginPath(); ctx.moveTo(-3, -13); ctx.quadraticCurveTo(-5, -18, -2, -21); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(3, -13); ctx.quadraticCurveTo(5, -18, 2, -21); ctx.stroke();
+  ctx.restore();
+
+  // 3) Right: Paint can (neon magenta drip)
+  ctx.save();
+  ctx.translate(17, 2); ctx.rotate(0.12);
+  ctx.fillStyle = '#cbd5e1'; rr(ctx, -8, -11, 16, 22, 3); ctx.fill();
+  ctx.fillStyle = '#ff2bd6';
+  ctx.beginPath();
+  ctx.moveTo(-8, -11); ctx.lineTo(8, -11); ctx.lineTo(8, -3);
+  ctx.quadraticCurveTo(5, 3, 2, -2); ctx.quadraticCurveTo(-1, 5, -4, -1); ctx.lineTo(-8, -3);
+  ctx.closePath(); ctx.fill();
+  ctx.lineWidth = 2; ctx.strokeStyle = INK; rr(ctx, -8, -11, 16, 22, 3); ctx.stroke();
+  ctx.restore();
+
+  ctx.restore();
 }
