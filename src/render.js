@@ -1,5 +1,5 @@
 // Painterly renderer: textured terrain masks, 3D carved tunnels with inked rims & AO, metaball fluids, lighting, particles.
-import { CELL, COLS, ROWS, W, H, S, cx } from './const.js?v=20261222b';
+import { CELL, COLS, ROWS, W, H, S, cx } from './const.js?v=20261223a';
 
 const FW = COLS * 4, FH = ROWS * 4, FS = 4; // 180x320 fluid metaball buffer (4px per cell, 3x upscale to 540x960)
 
@@ -421,6 +421,7 @@ export class Renderer {
     ctx.drawImage(this.ter, 0, 0, W, H);
     this.drawCellar(world);
     this.drawHotPipes(world);
+    this.drawColdPipes(world);
     this.drawWater(world);
     this.drawEntities(world);
     if (world.layout !== 'fullscreen' || world.level.grassFringe) ctx.drawImage(this.fringe, 0, world.surfaceRow * CELL - 34, W, 40);
@@ -821,6 +822,28 @@ export class Renderer {
       ctx.fillStyle = 'rgba(255,220,120,' + (pulse * 0.45).toFixed(2) + ')'; ctx.fillRect(x - 6, y - 3, 12, 2);
       if (i % 3 === 0) { const g = ctx.createRadialGradient(x, y, 1, x, y, 22); g.addColorStop(0, 'rgba(255,90,20,0.22)'); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(x - 22, y - 22, 44, 44); }
       if (i % 5 === 0) { const k = (t * 0.7 + i * 0.13) % 1; ctx.strokeStyle = 'rgba(255,200,150,' + (0.25 * (1 - k)).toFixed(2) + ')'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, y - 6); ctx.quadraticCurveTo(x + 5 * Math.sin(t * 3 + i), y - 12 - k * 10, x, y - 18 - k * 16); ctx.stroke(); }
+    }
+    ctx.restore();
+  }
+  drawColdPipes(world) {
+    const cp = world.mi.cold_pipe; if (cp == null) return; const ctx = this.ctx, t = this.time;
+    if (!this._cpCells || this._cpTick !== world.tick) { this._cpTick = world.tick; this._cpCells = []; for (let p = 0; p < world.grid.length; p++) if (world.grid[p] === cp) this._cpCells.push(p); }
+    if (!this._cpCells.length) return;
+    ctx.save();
+    for (const p of this._cpCells) {
+      const i = p % COLS, j = (p / COLS) | 0, x = cx(i), y = cx(j), shimmer = 0.45 + 0.2 * Math.sin(t * 3.5 + i * 0.7 + j * 0.4);
+      ctx.fillStyle = 'rgba(72,196,255,' + shimmer.toFixed(2) + ')'; ctx.fillRect(x - 6, y - 5, 12, 10);
+      ctx.fillStyle = 'rgba(215,246,255,' + (shimmer * 0.65).toFixed(2) + ')'; ctx.fillRect(x - 6, y - 4, 12, 2);
+      if ((i + j) % 4 === 0) {
+        ctx.fillStyle = 'rgba(230,250,255,0.85)';
+        ctx.fillRect(x - 2, y - 6, 3, 2);
+        ctx.fillRect(x + 2, y + 4, 2, 2);
+      }
+      if (i % 6 === 0) {
+        const k = (t * 0.55 + i * 0.17) % 1;
+        ctx.fillStyle = 'rgba(180,235,255,' + (0.28 * (1 - k)).toFixed(2) + ')';
+        ctx.beginPath(); ctx.arc(x + Math.sin(t * 2 + i) * 2, y + 6 + k * 9, 1.8, 0, 6.2832); ctx.fill();
+      }
     }
     ctx.restore();
   }

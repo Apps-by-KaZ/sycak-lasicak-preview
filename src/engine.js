@@ -1,7 +1,7 @@
 // Vrstvené odkousávání kabelů v motoru · Mohutné pacičky + 3 stupňované hlavolamy (Rozehřátí -> Přepínač -> Gordickej uzel)
-import { W, H } from './const.js?v=20261222b';
-import { t } from './i18n.js?v=20261222b';
-import { FONT_T, FONT_B, INK, PAPER, NEON_Y, NEON_M, rr, wrap, hit, comicText, button, roundBtn, grimeRR, star, tooth } from './ui.js?v=20261222b';
+import { W, H } from './const.js?v=20261223a';
+import { t } from './i18n.js?v=20261223a';
+import { FONT_T, FONT_B, INK, PAPER, NEON_Y, NEON_M, rr, wrap, hit, comicText, button, roundBtn, grimeRR, star, tooth } from './ui.js?v=20261223a';
 
 function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
 
@@ -236,6 +236,57 @@ const STAGES = [
       // L8: Top-most crown cables (FREE at start!)
       { id: 's3_crown_1', layer: 8, kind: 'hose',   cost: 1, thick: 6.5, bend: 8,  seed: 221, x1: 120, y1: 295, x2: 412, y2: 655, color: '#14b8a6', dark: '#134e4a' },
       { id: 's3_crown_2', layer: 8, kind: 'hose',   cost: 1, thick: 6.5, bend: -8, seed: 222, x1: 414, y1: 290, x2: 122, y2: 660, color: '#22c55e', dark: '#14532d' },
+    ],
+  },
+  {
+    num: 4,
+    shortName: 'DÍL 4',
+    title: 'Řídicí jednotka',
+    tabTitle: 'Řídicí jedn.',
+    mode: 'gordian',
+    budget: 22,
+    par: 20,
+    introQuip: 'Finální svazek pod kapotou! 9 vrstev drátů, tři slepý pasti a ⏱12V KONDENZÁTOR jen na 4 kousnutí. Tady se ukáže, kdo má mozek!',
+    winTitle: 'ŘÍDICÍ JEDNOTKA KO!',
+    winQuip: 'Komplet mrtvá elektronika! Tohle už nerozchodí ani odtahovka, zlato!',
+    targets: [
+      { id: 'nest', kind: 'nest', title: '★ ZLATÝ PELÍŠEK ★', x: 186, y: 372, r: 44 },
+      { id: 'ign', kind: 'ignition', title: '★ ŘÍDICÍ JEDNOTKA ★', x: 350, y: 632, r: 44 },
+    ],
+    defs: [
+      // L1: Deepest locks on both targets (opposite polarities!)
+      { id: 's4_alarm_T1',  layer: 1, kind: 'alarm',     cost: 1, thick: 6.5, bend: -7, seed: 301, x1: 88,  y1: 420, x2: 315, y2: 318, color: '#a21caf', dark: '#4a044e' },
+      { id: 's4_live_T2',   layer: 1, kind: 'live',      cost: 1, thick: 6.5, bend: 8,  seed: 302, x1: 215, y1: 695, x2: 452, y2: 565, color: '#e11d48', dark: '#7f1d1d' },
+      { id: 's4_hose_diag', layer: 1, kind: 'hose',      cost: 1, thick: 7,   bend: -6, seed: 303, x1: 155, y1: 315, x2: 382, y2: 695, color: '#2fa866', dark: '#14532d' },
+      { id: 's4_trap_bot',  layer: 1, kind: 'bundle',    cost: 2, thick: 9,   bend: 6,  seed: 304, x1: 82,  y1: 775, x2: 268, y2: 792, color: '#ea580c', dark: '#7c2d12' },
+      // L2: Cross-polarity locks + buried 4-turn 12V Capacitor
+      { id: 's4_live_T1',   layer: 2, kind: 'live',      cost: 1, thick: 6.5, bend: 7,  seed: 305, x1: 86,  y1: 365, x2: 342, y2: 388, color: '#dc2626', dark: '#7f1d1d' },
+      { id: 's4_alarm_T2',  layer: 2, kind: 'alarm',     cost: 1, thick: 6.5, bend: -7, seed: 306, x1: 205, y1: 628, x2: 452, y2: 635, color: '#c026d3', dark: '#4a044e' },
+      { id: 's4_cap',       layer: 2, kind: 'cap_main',  cost: 1, thick: 7.5, bend: -6, seed: 307, x1: 88,  y1: 698, x2: 278, y2: 722, color: '#eab308', dark: '#713f12' },
+      // L3: Circuit Toggle + mid alarm + fake fuse decoy
+      { id: 's4_toggle',    layer: 3, kind: 'toggle',    cost: 1, thick: 7.5, bend: 6,  seed: 308, x1: 225, y1: 215, x2: 448, y2: 230, color: '#06b6d4', dark: '#164e63' },
+      { id: 's4_alarm_M',   layer: 3, kind: 'alarm',     cost: 1, thick: 6.5, bend: -6, seed: 309, x1: 110, y1: 495, x2: 432, y2: 505, color: '#a855f7', dark: '#3b0764' },
+      { id: 's4_trap_f1',   layer: 3, kind: 'fake_fuse', cost: 2, thick: 8.5, bend: 7,  seed: 310, x1: 422, y1: 305, x2: 468, y2: 495, color: '#d97706', dark: '#78350f' },
+      // L4: Vertical structural pins
+      { id: 's4_v_L1',      layer: 4, kind: 'bundle',    cost: 1, thick: 6.5, bend: -6, seed: 311, x1: 142, y1: 268, x2: 142, y2: 745, color: '#2563eb', dark: '#1e3a8a' },
+      { id: 's4_v_C',       layer: 4, kind: 'hose',      cost: 1, thick: 6.5, bend: 6,  seed: 312, x1: 262, y1: 185, x2: 248, y2: 748, color: '#16a34a', dark: '#052e16' },
+      { id: 's4_v_R1',      layer: 4, kind: 'bundle',    cost: 1, thick: 6.5, bend: -6, seed: 313, x1: 378, y1: 185, x2: 378, y2: 715, color: '#3b82f6', dark: '#1e3a8a' },
+      // L5: Upper alarm + horizontal rail + top trap
+      { id: 's4_alarm_U',   layer: 5, kind: 'alarm',     cost: 1, thick: 6.5, bend: 6,  seed: 314, x1: 95,  y1: 282, x2: 425, y2: 295, color: '#9333ea', dark: '#3b0764' },
+      { id: 's4_h_mid',     layer: 5, kind: 'hose',      cost: 1, thick: 7,   bend: -7, seed: 315, x1: 96,  y1: 562, x2: 438, y2: 552, color: '#10b981', dark: '#064e3b' },
+      { id: 's4_trap_top',  layer: 5, kind: 'bundle',    cost: 2, thick: 8.5, bend: 6,  seed: 316, x1: 86,  y1: 176, x2: 225, y2: 192, color: '#ca8a04', dark: '#713f12' },
+      // L6: Diagonal locking struts
+      { id: 's4_diag_A',    layer: 6, kind: 'hose',      cost: 1, thick: 6.5, bend: 7,  seed: 317, x1: 105, y1: 332, x2: 418, y2: 462, color: '#65a30d', dark: '#365314' },
+      { id: 's4_diag_B',    layer: 6, kind: 'bundle',    cost: 1, thick: 6.5, bend: -7, seed: 318, x1: 108, y1: 658, x2: 418, y2: 440, color: '#0ea5e9', dark: '#0c4a6e' },
+      // L7: Upper clamp bars
+      { id: 's4_bar_top',   layer: 7, kind: 'hose',      cost: 1, thick: 7,   bend: -6, seed: 319, x1: 185, y1: 178, x2: 445, y2: 345, color: '#0284c7', dark: '#0c4a6e' },
+      { id: 's4_bar_bot',   layer: 7, kind: 'hose',      cost: 1, thick: 7,   bend: 6,  seed: 320, x1: 102, y1: 610, x2: 432, y2: 678, color: '#0d9488', dark: '#134e4a' },
+      // L8: Upper weave
+      { id: 's4_up_1',      layer: 8, kind: 'hose',      cost: 1, thick: 6.5, bend: 6,  seed: 321, x1: 198, y1: 230, x2: 198, y2: 665, color: '#84cc16', dark: '#365314' },
+      { id: 's4_up_2',      layer: 8, kind: 'hose',      cost: 1, thick: 6.5, bend: -6, seed: 322, x1: 325, y1: 240, x2: 325, y2: 685, color: '#475569', dark: '#0f172a' },
+      // L9: Top-most crown cables (FREE at start!)
+      { id: 's4_crown_1',   layer: 9, kind: 'hose',      cost: 1, thick: 6.5, bend: 7,  seed: 323, x1: 112, y1: 255, x2: 425, y2: 615, color: '#14b8a6', dark: '#134e4a' },
+      { id: 's4_crown_2',   layer: 9, kind: 'hose',      cost: 1, thick: 6.5, bend: -7, seed: 324, x1: 422, y1: 262, x2: 115, y2: 625, color: '#22c55e', dark: '#14532d' },
     ],
   },
 ];
@@ -1129,7 +1180,9 @@ export class EnginePrototype {
   _drawStageBar(ctx) {
     ctx.save();
     this.ui.stageTabs = [];
-    const bw = 152, bh = 30, gap = 10;
+    const gap = STAGES.length > 3 ? 6 : 10;
+    const bw = Math.min(152, Math.floor((W - 20 - (STAGES.length - 1) * gap) / STAGES.length));
+    const bh = 30;
     const totalW = STAGES.length * bw + (STAGES.length - 1) * gap;
     const x0 = (W - totalW) / 2;
     const y0 = 81;
@@ -1143,10 +1196,10 @@ export class EnginePrototype {
       ctx.lineWidth = active ? 2.2 : 1.5;
       ctx.strokeStyle = active ? INK : 'rgba(242,193,78,0.42)';
       ctx.stroke();
-      ctx.font = '800 11.5px ' + FONT_B;
+      ctx.font = (STAGES.length > 3 ? '800 10.5px ' : '800 11.5px ') + FONT_B;
       ctx.textAlign = 'center';
       ctx.fillStyle = active ? INK : '#e2e8f0';
-      ctx.fillText(st.shortName + ' · ' + st.title, r.x + r.w / 2, r.y + 19);
+      ctx.fillText(st.shortName + ' · ' + (st.tabTitle || st.title), r.x + r.w / 2, r.y + 19);
     }
     ctx.restore();
   }

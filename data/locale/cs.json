@@ -312,6 +312,11 @@
    "name": "Dřevěná přepážka",
    "what": "Prkna od pana domácího. Tvrdší než hlína.",
    "behaves": "Prokousneš, ale stojí víc zubů."
+  },
+  "cold_pipe": {
+   "name": "Studená trubka",
+   "what": "Ojíněný chladicí okruh od čerpadla. Mrazí do tlapek, ale zuby si s ním poradí.",
+   "behaves": "Tvrdší plastová trubka. Prokousat jde normálně, bez popálení."
   }
  },
  "quips": {

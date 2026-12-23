@@ -1,7 +1,7 @@
 // Special Bonus Level L10: "Střelba vajíčky do lasičí tlamy"
 // Samostatný komiksový modul se stejným rozhraním jako GardenRunner.
-import { W, H, HUD_H } from './const.js?v=20261222b';
-import { FONT_T, FONT_B, INK, PAPER, NEON_Y, NEON_M, rr, wrap, hit, comicText, button, roundBtn, grimeRR } from './ui.js?v=20261222b';
+import { W, H, HUD_H } from './const.js?v=20261223a';
+import { FONT_T, FONT_B, INK, PAPER, NEON_Y, NEON_M, rr, wrap, hit, comicText, button, roundBtn, grimeRR } from './ui.js?v=20261223a';
 
 // Malířské komiksové assety (načítají se samostatně relativně k tomuto modulu, fungují v hlavní hře i v testu)
 const ES_ASSET_FILES = {
@@ -16,7 +16,7 @@ const ES_ASSET_FILES = {
 const ES_IMGS = {};
 for (const [k, fn] of Object.entries(ES_ASSET_FILES)) {
   const im = new Image();
-  im.src = new URL('../assets/img/' + fn + '?v=20261222b', import.meta.url).href;
+  im.src = new URL('../assets/img/' + fn + '?v=20261223a', import.meta.url).href;
   ES_IMGS[k] = im;
 }
 function esImg(G, key) {

@@ -13,6 +13,7 @@
   #stage{position:relative;display:flex;align-items:center;justify-content:center}
   #runner-gl{display:none;position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
   #game{position:relative;z-index:2;display:block;touch-action:none;background:transparent;box-shadow:0 0 60px rgba(255,0,170,.15)}
+  #special-host{display:none;position:fixed;inset:0;z-index:20;background:#0b0610;touch-action:none}
   #boot{position:fixed;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;color:#ffe600;font:700 20px sans-serif;letter-spacing:2px}
 </style>
 </head>
@@ -22,6 +23,19 @@
   <canvas id="runner-gl"></canvas>
   <canvas id="game" width="1080" height="1920"></canvas>
 </div>
-<script type="module" src="src/game.js?v=20261222b"></script>
+<div id="special-host"></div>
+<script src="src/worlds/world2.js?v=20261223a"></script>
+<script src="src/worlds/world3.js?v=20261223a"></script>
+<script src="src/worlds/world4.js?v=20261223a"></script>
+<script src="src/worlds/world5.js?v=20261223a"></script>
+<script src="src/special-lasso.js?v=20261223a"></script>
+<script src="src/special-whack.js?v=20261223a"></script>
+<script src="src/special-grinder.js?v=20261223a"></script>
+<script src="src/special-boxing.js?v=20261223a"></script>
+<script src="src/special-cellar.js?v=20261223a"></script>
+<script src="src/special-heatpump.js?v=20261223a"></script>
+<script src="src/cutscenes.js?v=20261223a"></script>
+<script src="src/overlays.js?v=20261223a"></script>
+<script type="module" src="src/game.js?v=20261223a"></script>
 </body>
 </html>

@@ -54,6 +54,10 @@ export class Sfx {
     this.voxNode = null;
     this.voxEnd = 0;
     this.lastVoxTime = 0;
+    this.lastActionVoxTime = 0;
+    this.levelVoxCount = 0;
+    this.MAX_LEVEL_VOX = 4;
+    this.ACTION_VOX_COOLDOWN = 10000;
     this.preloaded = false;
     this.musicWanted = null;   // 'bgm' | 'fail' | null
     this.musicPlaying = null;  // track currently sounding
@@ -165,7 +169,7 @@ export class Sfx {
     return true;
   }
 
-  // Dedicated voice channel for Kuba's clips — never overlaps!
+  // Dedicated voice channel for Kuba's clips (never overlaps!)
   playVox(key, opts = {}) {
     if (!this.ctx || this.muted) return false;
     const now = performance.now();
@@ -203,8 +207,31 @@ export class Sfx {
     return true;
   }
 
+  resetLevelVox() {
+    this.levelVoxCount = 0;
+    this.lastActionVoxTime = 0;
+  }
+
   // Semantic voice router for all 15 Kuba clips
   vox(event, opts = {}) {
+    const ALWAYS_ALLOWED = new Set(['title', 'win', 'fail', 'goalsDone', 'revive']);
+    const isAction = !ALWAYS_ALLOWED.has(event);
+    const now = performance.now();
+    if (isAction) {
+      if (this.levelVoxCount >= this.MAX_LEVEL_VOX) return false;
+      const urgent = event === 'frenzy' || event === 'coffee' || event === 'lowTeeth' || event === 'boulderFall';
+      const minGap = urgent ? 6000 : this.ACTION_VOX_COOLDOWN;
+      if (this.lastActionVoxTime && now - this.lastActionVoxTime < minGap) return false;
+    }
+    const played = this._voxDispatch(event, opts);
+    if (played && isAction) {
+      this.levelVoxCount++;
+      this.lastActionVoxTime = now;
+    }
+    return played;
+  }
+
+  _voxDispatch(event, opts = {}) {
     switch (event) {
       case 'title':
         return this.playVox(pick(['cackle_short', 'cackle_med', 'jo_haha']), { priority: true, gain: 0.612 });
@@ -218,7 +245,8 @@ export class Sfx {
       case 'food':
         return this.playVox('bozi', { priority: true, gain: 0.646 });
       case 'goalsDone':
-        return this.playVox(pick(['win_jo', 'ehhh']), { priority: true, gain: 0.626 });
+        this.goalSting();
+        return this.playVox(pick(['win_jo', 'jo_haha']), { priority: true, gain: 0.626 });
       case 'boulderNear':
       case 'boulderWobble':
         return this.playVox('squeal_cough', { priority: false, cooldown: 3500, keyCooldown: 8000, gain: 0.598 });
@@ -294,10 +322,40 @@ export class Sfx {
     if (this.playSample('boulder_thud', { gain: 0.88 * SFX_TRIM })) return;
     const t = this.ctx.currentTime; this.tone(t, 0.35, 'sine', 120, 35, 0.8); this.nz(t, 0.4, 'lowpass', 400, 0.8, 0.7);
   }
+  // Victory jingle: procedural on purpose (the old win_jingle.mp3 sounded like a loss).
+  // Cheeky, swingy rising motif in bright F major, warm brass-ish chords, solid final hit. No sad fall.
+  brass(t, dur, f, gain) {
+    const c = this.ctx, g = c.createGain(), lp = c.createBiquadFilter();
+    lp.type = 'lowpass'; lp.Q.value = 0.8;
+    lp.frequency.setValueAtTime(900, t); lp.frequency.linearRampToValueAtTime(3200, t + 0.06); lp.frequency.exponentialRampToValueAtTime(1400, t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(gain, t + 0.025); g.gain.setValueAtTime(gain * 0.8, t + dur * 0.6); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    lp.connect(g).connect(this.master);
+    [-6, 6].forEach((det) => { const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.detune.value = det; o.connect(lp); o.start(t); o.stop(t + dur + 0.03); });
+  }
   winSting() {
     if (!this.ctx || this.muted) return;
-    if (this.playSample('win_jingle', { gain: 0.78 * SFX_TRIM })) return;
-    const t = this.ctx.currentTime; [523, 659, 784, 1046].forEach((f, i) => this.tone(t + i * 0.09, 0.4, 'triangle', f, 0, 0.18));
+    const t = this.ctx.currentTime + 0.02, G = 0.11 * SFX_TRIM;
+    // swing pickup: C4 . F4 A4 C5 (short-long feel)
+    [[0, 262, 0.1], [0.11, 349, 0.09], [0.2, 440, 0.09], [0.29, 523, 0.16]].forEach(([d, f, l]) => {
+      this.brass(t + d, l + 0.05, f, G); this.tone(t + d, l, 'triangle', f * 2, 0, 0.06);
+    });
+    // cheeky blue-note wink Bb -> landing: F major add9 chord, sustained, bass F2
+    this.tone(t + 0.48, 0.09, 'triangle', 932, 0, 0.07);
+    const L = t + 0.58;
+    [349, 440, 523, 784].forEach((f) => this.brass(L, 0.95, f, G * 0.85));
+    this.tone(L, 0.9, 'triangle', 1046, 0, 0.06);
+    this.tone(L, 0.5, 'sine', 87, 0, 0.32);
+    this.nz(L, 0.18, 'highpass', 6000, 0.7, 0.12); // cymbal-ish splash
+    this.nz(t, 0.06, 'lowpass', 300, 0.8, 0.3);    // kick on pickup
+    this.nz(L, 0.08, 'lowpass', 260, 0.8, 0.45);   // kick on landing
+  }
+  // Short goal-complete cue (one goal of a level done): quick rising wink, clearly positive.
+  goalSting() {
+    if (!this.ok('goalSting', 600)) return;
+    const t = this.ctx.currentTime + 0.01, G = 0.09 * SFX_TRIM;
+    [[0, 523], [0.08, 659], [0.16, 784]].forEach(([d, f]) => this.brass(t + d, 0.14, f, G));
+    [523, 659, 784, 1046].forEach((f) => this.brass(t + 0.26, 0.45, f, G * 0.7));
+    this.tone(t + 0.26, 0.45, 'triangle', 1568, 0, 0.05);
   }
   failSting() {
     if (!this.ctx || this.muted) return;

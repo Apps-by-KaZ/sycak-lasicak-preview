@@ -1,16 +1,16 @@
-import { CONFIG } from './config.js?v=20261222b';
-import { hooks } from './hooks.js?v=20261222b';
-import { loadLocale, t } from './i18n.js?v=20261222b';
-import { Sfx } from './audio.js?v=20261222b';
-import { World } from './world.js?v=20261222b';
-import { Renderer } from './render.js?v=20261222b';
-import { GardenRunner } from './runner.js?v=20261222b';
-import { EggShooter } from './egg-shooter.js?v=20261222b';
-import { EnginePrototype } from './engine.js?v=20261222b';
-import { PepaCard, ensurePepaSave } from './pepa-card.js?v=20261222b';
-import { W, H, S, CELL, HUD_H } from './const.js?v=20261222b';
-import { FONT_T, FONT_B, INK, PAPER, NEON_Y, NEON_M, rr, wrap, hit, comicText, button, roundBtn, chrup, tooth, star, bubble, setGrime, grimeRR, dirtyText, speckles, hudTeethJaw, drawGlowingChrupIcon, drawUnlimitedHeartIcon, drawMiniBoostersIcon } from './ui.js?v=20261222b';
-import { syncLives, spendLife, formatCountdown, openStripeCheckout, consumePaidReturn } from './stripe.js?v=20261222b';
+import { CONFIG } from './config.js?v=20261223a';
+import { hooks } from './hooks.js?v=20261223a';
+import { loadLocale, t } from './i18n.js?v=20261223a';
+import { Sfx } from './audio.js?v=20261223a';
+import { World } from './world.js?v=20261223a';
+import { Renderer } from './render.js?v=20261223a';
+import { GardenRunner } from './runner.js?v=20261223a';
+import { EggShooter } from './egg-shooter.js?v=20261223a';
+import { EnginePrototype } from './engine.js?v=20261223a';
+import { PepaCard, ensurePepaSave } from './pepa-card.js?v=20261223a';
+import { W, H, S, CELL, HUD_H } from './const.js?v=20261223a';
+import { FONT_T, FONT_B, INK, PAPER, NEON_Y, NEON_M, rr, wrap, hit, comicText, button, roundBtn, chrup, tooth, star, bubble, setGrime, grimeRR, dirtyText, speckles, hudTeethJaw, drawGlowingChrupIcon, drawUnlimitedHeartIcon, drawMiniBoostersIcon } from './ui.js?v=20261223a';
+import { syncLives, spendLife, formatCountdown, openStripeCheckout, consumePaidReturn } from './stripe.js?v=20261223a';
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
@@ -21,6 +21,231 @@ const JPG = new Set(['bg_garden', 'title_art', 'tex_soil', 'tex_stone', 'tex_roo
 const G = { state: 'loading', world: null, level: null, renderer: null, A: null, save: null, modal: null, quip: null, banner: null, result: null, lastChance: null, boosterModal: null, paintFlash: null, paidModal: null, livesModal: null, lastChewVox: 0,
   pending: null, ui: {}, introQueue: [], firedIntros: new Set(), seenEvents: new Set(), quipCD: {}, lastQuip: 0, toast: null, menuParts: [], resultT: 0, levelTime: 0, tick: 0, mapScroll: 0, mapDrag: null };
 window.SYCAK = G;
+const UNLOCK_ALL = new URLSearchParams(location.search).get('unlock') === '1';
+G.unlockAll = UNLOCK_ALL;
+G.selectedWorldIdx = 0;
+G.activeSpecial = null;
+G.activeSpecialLevelId = null;
+G.lastSpecialWon = null;
+
+const WORLD_TABS = [
+  { id: 'w1', num: 1, short: 'Zahrada', icon: '🌱', accent: '#ffe600', bg: '#203618' },
+  { id: 'w2', num: 2, short: 'Garáž', icon: '🚗', accent: '#ff9d2b', bg: '#222e3d' },
+  { id: 'w3', num: 3, short: 'Dílna', icon: '🔧', accent: '#ffb74d', bg: '#382214' },
+  { id: 'w4', num: 4, short: 'Sklípek', icon: '🫙', accent: '#e8a838', bg: '#2b1914' },
+  { id: 'w5', num: 5, short: 'Čerpadlo', icon: '♨️', accent: '#38d9ff', bg: '#102436' },
+];
+
+const SPECIAL_MAP = {
+  'special-lasso': { global: 'SpecialLasso', badge: 'LASO', col0: '#ffae42', col1: '#b83227' },
+  'special-whack': { global: 'SpecialWhack', badge: 'MAJZNI', col0: '#ff6b9d', col1: '#a0105a' },
+  'special-grinder': { global: 'SpecialGrinder', badge: 'FLEXA', col0: '#ffcf48', col1: '#b84b14' },
+  'special-boxing': { global: 'SpecialBoxing', badge: 'RING', col0: '#ff5c5c', col1: '#8c1028' },
+  'special-cellar-balance': { global: 'SpecialCellarBalance', badge: 'KOMPOTY', col0: '#f5b041', col1: '#7d3c18' },
+  'special-cellar-flashlight': { global: 'SpecialCellarFlashlight', badge: 'BATERKA', col0: '#85c1e9', col1: '#1b3a5c' },
+  'special-steam-rodeo': { global: 'SpecialSteamRodeo', badge: 'RODEO', col0: '#48dbfb', col1: '#1b4f72' },
+  'special-thermostat-war': { global: 'SpecialThermostatWar', badge: 'FINÁLE', col0: '#ff6a2b', col1: '#8e1b4d' },
+};
+
+function allCampaignLevels() {
+  return G.A ? G.A.index.worlds.flatMap((w) => w.levels) : [];
+}
+function worldOfLevel(id) {
+  if (!G.A) return null;
+  for (const w of G.A.index.worlds) if (w.levels.some((l) => l.id === id)) return w;
+  return null;
+}
+function isLevelUnlocked(id) {
+  if (UNLOCK_ALL) return true;
+  const all = allCampaignLevels();
+  const idx = all.findIndex((l) => l.id === id);
+  if (idx <= 0) return true;
+  if (G.save && G.save.levels && G.save.levels[id] && G.save.levels[id].done) return true;
+  const prev = all[idx - 1];
+  return !!(G.save && G.save.levels && prev && G.save.levels[prev.id] && G.save.levels[prev.id].done);
+}
+function levelName(l) {
+  if (!l) return '';
+  if (l.name) return l.name;
+  const k = 'levels.' + l.id + '.name';
+  const v = t(k);
+  return v === k ? l.id : v;
+}
+function levelStory(l) {
+  if (!l) return '';
+  if (l.story) return l.story;
+  if (l.subtitle) return l.subtitle;
+  const k = 'levels.' + l.id + '.story';
+  const v = t(k);
+  return v === k ? '' : v;
+}
+function resolveQuipText(val) {
+  if (!val) return '';
+  const k = 'quips.' + val;
+  const v = t(k);
+  return v !== k ? v : val;
+}
+function specialAudioAdapter() {
+  return {
+    click: () => sfx.click(),
+    pickup: () => sfx.collect(),
+    collect: () => sfx.collect(),
+    pop: () => sfx.pop(),
+    spark: () => sfx.spark(),
+    splash: () => sfx.splash(),
+    crunch: (h, r) => sfx.crunch(h, r),
+    thud: () => sfx.thud(),
+    win: () => sfx.winSting(),
+    winSting: () => sfx.winSting(),
+    fail: () => sfx.failSting(),
+    failSting: () => sfx.failSting(),
+    vox: (ev, o) => sfx.vox(ev, o),
+  };
+}
+function destroyActiveSpecial() {
+  if (G.activeSpecial) {
+    try { if (typeof G.activeSpecial.destroy === 'function') G.activeSpecial.destroy(); } catch (e) { console.warn(e); }
+    G.activeSpecial = null;
+  }
+  const host = document.getElementById('special-host');
+  if (host) { host.style.display = 'none'; host.innerHTML = ''; }
+}
+function openBoutiqueThanks() {
+  if (!window.SYCAK_OVERLAYS) return;
+  sfx.music(null);
+  window.SYCAK_OVERLAYS.openBoutiqueThanks({
+    onClick: () => sfx.click(),
+    onMap: () => { G.state = 'select'; G.menuT = 0; },
+    onSupport: () => { G.state = 'pepa'; G.pepaCard.open('boutique'); },
+  });
+}
+function openFeedback(context = 'map-menu') {
+  if (!window.SYCAK_OVERLAYS) return;
+  window.SYCAK_OVERLAYS.openFeedbackModal({
+    context,
+    onClick: () => sfx.click(),
+  });
+}
+function markLevelDone(id, stars = 3) {
+  if (!id || !G.save) return;
+  const prev = G.save.levels[id] || {};
+  G.save.levels[id] = { done: true, stars: Math.max(stars, prev.stars || 0), best: prev.best || 0 };
+  persist();
+}
+function afterWorldLevelExit(id, wasWon) {
+  if (!wasWon || !id) return;
+  if (id === 'w5-l10') {
+    openBoutiqueThanks();
+    return;
+  }
+  const w = worldOfLevel(id);
+  if (w && w.levels.length && w.levels[w.levels.length - 1].id === id && window.SYCAK_OVERLAYS) {
+    window.SYCAK_OVERLAYS.maybePromptWorldFeedback(w.id, w.name || t(w.nameKey || w.id), {
+      onClick: () => sfx.click(),
+    });
+  }
+}
+function mountSpecial(entry) {
+  const spec = SPECIAL_MAP[entry.type];
+  const Cls = spec ? window[spec.global] : null;
+  const host = document.getElementById('special-host');
+  if (!Cls || typeof Cls.mount !== 'function' || !host) {
+    G.toast = { text: 'Speciál se nepodařilo načíst.', t: 0 };
+    G.state = 'select';
+    return;
+  }
+  destroyActiveSpecial();
+  host.style.display = 'block';
+  G.state = 'special';
+  G.activeSpecialLevelId = entry.id;
+  G.lastSpecialWon = null;
+  sfx.resetLevelVox();
+  sfx.music('bgm', { restart: true });
+  const audio = specialAudioAdapter();
+  G.activeSpecial = Cls.mount(host, {
+    G,
+    sfx: audio,
+    audio,
+    persist,
+    onWin: (res) => {
+      const st = (res && res.stars) || 3;
+      markLevelDone(entry.id, st);
+      G.lastSpecialWon = entry.id;
+      sfx.music(null);
+      sfx.winSting();
+      setTimeout(() => sfx.vox('win', { stars: st }), 320);
+      hooks.track('level_win', { id: entry.id, special: entry.type });
+    },
+    onFail: () => {
+      spendLife(G.save);
+      persist();
+      sfx.music('fail');
+      sfx.failSting();
+      setTimeout(() => sfx.vox('fail'), 320);
+      hooks.track('level_fail', { id: entry.id, special: entry.type });
+    },
+    onExit: (info) => {
+      const won = G.lastSpecialWon === entry.id || !!(info && info.won);
+      if (won) markLevelDone(entry.id, (info && info.stars) || 3);
+      destroyActiveSpecial();
+      sfx.music(null);
+      G.state = 'select';
+      G.menuT = 0;
+      afterWorldLevelExit(entry.id, won);
+    },
+  });
+}
+function startAnyLevel(id, opts = {}) {
+  const entry = levelEntry(id);
+  if (!entry) return;
+  if (entry.comingSoon) { G.toast = { text: t('ui.soonText'), t: 0 }; return; }
+  if (!opts.skipCutscene && window.SYCAK_CUTSCENES && typeof window.SYCAK_CUTSCENES.getCutsceneForLevel === 'function') {
+    const csId = window.SYCAK_CUTSCENES.getCutsceneForLevel(id);
+    if (csId && !window.SYCAK_CUTSCENES.hasSeen(csId)) {
+      sfx.music(null);
+      window.SYCAK_CUTSCENES.play(csId, {
+        onDone: () => startAnyLevel(id, Object.assign({}, opts, { skipCutscene: true })),
+      });
+      return;
+    }
+  }
+  if (entry.type === 'runner') {
+    G.result = null;
+    G.activeSpecialLevelId = id;
+    sfx.resetLevelVox();
+    G.state = 'runner';
+    G.runner.openIntro(entry.variant || 'garden');
+    return;
+  }
+  if (entry.type === 'egg-shooter') {
+    G.result = null;
+    G.activeSpecialLevelId = id;
+    sfx.resetLevelVox();
+    G.state = 'egg-shooter';
+    G.eggShooter.openIntro();
+    return;
+  }
+  if (entry.type === 'engine') {
+    G.result = null;
+    G.activeSpecialLevelId = id;
+    sfx.resetLevelVox();
+    G.state = 'engine';
+    G.engine.setStage(entry.engineStage || 0, true);
+    sfx.music('bgm', { restart: true });
+    return;
+  }
+  if (entry.type && SPECIAL_MAP[entry.type]) {
+    G.result = null;
+    mountSpecial(entry);
+    return;
+  }
+  startLevel(id, opts.bonusTeeth || 0);
+}
+G.startAnyLevel = startAnyLevel;
+G.openBoutiqueThanks = openBoutiqueThanks;
+G.openFeedback = openFeedback;
+G.selectWorld = (idx) => { G.selectedWorldIdx = Math.max(0, Math.min((G.A ? G.A.index.worlds.length - 1 : 4), idx | 0)); G.mapScroll = 0; };
+G.destroyActiveSpecial = destroyActiveSpecial;
 
 // ---------- save ----------
 function loadSave() {
@@ -37,16 +262,41 @@ async function boot() {
   loadSave(); sfx.setMuted(G.save.muted); sfx.preload();
   await loadLocale(CONFIG.locale);
   const imgs = {};
-  await Promise.all(IMG_LIST.map((n) => new Promise((res) => { const im = new Image(); im.onload = () => { imgs[n] = im; res(); }; im.onerror = () => { console.warn('missing image', n); res(); }; im.src = 'assets/img/' + n + (JPG.has(n) ? '.jpg' : '.png') + '?v=20261222b'; })));
+  await Promise.all(IMG_LIST.map((n) => new Promise((res) => { const im = new Image(); im.onload = () => { imgs[n] = im; res(); }; im.onerror = () => { console.warn('missing image', n); res(); }; im.src = 'assets/img/' + n + (JPG.has(n) ? '.jpg' : '.png') + '?v=20261223a'; })));
   for (const f of [new FontFace('Bangers', 'url(assets/fonts/Bangers-Regular.ttf)'), new FontFace('Comic Relief', 'url(assets/fonts/ComicRelief-Bold.ttf)', { weight: '700' }), new FontFace('Nunito', 'url(assets/fonts/Nunito.ttf)', { weight: '200 1000' })]) { try { document.fonts.add(await f.load()); } catch (e) { console.warn(e); } }
-  const json = async (p) => (await fetch(p + (p.includes('?') ? '&' : '?') + 'v=20261222b', { cache: 'no-store' })).json();
+  const json = async (p) => (await fetch(p + (p.includes('?') ? '&' : '?') + 'v=20261223a', { cache: 'no-store' })).json();
   const [catalog, index] = await Promise.all([json('data/elements.json'), json('data/levels/index.json')]);
+  // Merge Světy 2 až 5 (L11 až L50) into index.worlds
+  if (index.worlds && index.worlds[0]) {
+    index.worlds[0].levels.forEach((l, i) => { l.globalNum = i + 1; });
+  }
+  for (const wk of ['SYCAK_WORLD2', 'SYCAK_WORLD3', 'SYCAK_WORLD4', 'SYCAK_WORLD5']) {
+    const wd = window[wk];
+    if (wd && Array.isArray(wd.levels) && !index.worlds.some((w) => w.id === wd.id)) {
+      index.worlds.push(wd);
+    }
+  }
   G.A = { imgs, catalog, index, json }; setGrime(imgs.tex_soil);
   G.renderer = new Renderer(canvas, G.A);
-  G.runner = new GardenRunner(G, sfx, persist, () => { G.state = 'select'; G.menuT = 0; });
-  G.eggShooter = new EggShooter(G, sfx, persist, () => { G.state = 'select'; G.menuT = 0; });
+  G.runner = new GardenRunner(G, sfx, persist, () => {
+    const won = G.runner && (G.runner.phase === 'won' || G.runner.won);
+    if (won && G.activeSpecialLevelId) markLevelDone(G.activeSpecialLevelId, 3);
+    G.state = 'select'; G.menuT = 0;
+  });
+  G.eggShooter = new EggShooter(G, sfx, persist, () => {
+    const won = G.eggShooter && (G.eggShooter.phase === 'won' || G.eggShooter.won);
+    if (won && G.activeSpecialLevelId) markLevelDone(G.activeSpecialLevelId, 3);
+    G.state = 'select'; G.menuT = 0;
+    afterWorldLevelExit(G.activeSpecialLevelId, won);
+  });
   G.pepaCard = new PepaCard(G, sfx, persist, () => { G.state = 'select'; G.menuT = 0; });
-  G.engine = new EnginePrototype(G, sfx, () => { G.state = 'select'; G.menuT = 0; });
+  G.engine = new EnginePrototype(G, sfx, () => {
+    if (G.engine && (G.engine.phase === 'won' || G.engine.status === 'won')) {
+      const stIdx = G.engine.stageIdx || 0;
+      markLevelDone('w2-l' + (stIdx + 1), 3);
+    }
+    G.state = 'select'; G.menuT = 0;
+  });
   document.getElementById('boot').remove();
   document.title = t('game.title');
   const paidRes = consumePaidReturn(G, persist, hooks);
@@ -70,15 +320,22 @@ function levelEntry(id) {
   return (G.A.index.hidden || []).find((l) => l.id === id);
 }
 async function startLevel(id, bonusTeeth = 0) {
-  const entry = levelEntry(id); if (!entry || !entry.file) return;
-  const level = await G.A.json('data/levels/' + entry.file);
+  const entry = levelEntry(id); if (!entry) return;
+  const level = entry.file ? await G.A.json('data/levels/' + entry.file) : entry;
+  if (!level || !level.grid && !level.fill) return;
   G.level = level; G.world = new World(level, G.A.catalog);
   if (bonusTeeth > 0) G.world.addTeeth(bonusTeeth);
   G.renderer.buildLevel(G.world);
   G.state = 'play'; G.modal = null; G.quip = null; G.result = null; G.lastChance = null; G.boosterModal = null; G.paintFlash = null; G.lastChewVox = 0; G.pending = null; G.firedIntros = new Set(); G.seenEvents = new Set(); G.quipCD = {}; G.levelTime = 0;
   G.banner = { t: 0 }; G.introQueue = []; G.startQuip = false; G.nearBoulder = false; G.endQuip = false; G.lastBubble = 0;
   window.SYCAK_TAG = t('ui.prizeTag');
+  sfx.resetLevelVox();
   sfx.music('bgm', { restart: true }); // Retry / restart / new level: BGM from the beginning, fail loop off
+  if (level.startQuip) {
+    G.startQuip = true;
+    const sq = resolveQuipText(level.startQuip);
+    if (sq) G.quip = { text: sq, t: 0, ttl: 4.2, seed: Math.random() * 10 };
+  }
   hooks.track('level_start', { id });
 }
 
@@ -92,7 +349,7 @@ function frame(now) {
 }
 // Music follows the game state: level play -> bgm_level1, failed -> fail_loop, win/menus -> silence.
 function syncMusic() {
-  if (G.state === 'runner' || G.state === 'egg-shooter' || G.state === 'engine' || G.state === 'pepa') return;
+  if (G.state === 'runner' || G.state === 'egg-shooter' || G.state === 'engine' || G.state === 'pepa' || G.state === 'special') return;
   if (G.state !== 'play' || !G.world) { sfx.music(null); return; }
   const st = G.world.status;
   if (st === 'play') sfx.music('bgm');
@@ -106,6 +363,7 @@ function update(dt) {
   if (G.state === 'runner') { G.runner.update(dt); if (G.toast) { G.toast.t += dt; if (G.toast.t > 3.2) G.toast = null; } return; }
   if (G.state === 'egg-shooter') { G.eggShooter.update(dt); if (G.toast) { G.toast.t += dt; if (G.toast.t > 3.2) G.toast = null; } return; }
   if (G.state === 'pepa') { G.pepaCard.update(dt); if (G.toast) { G.toast.t += dt; if (G.toast.t > 3.2) G.toast = null; } return; }
+  if (G.state === 'special') { if (G.toast) { G.toast.t += dt; if (G.toast.t > 3.2) G.toast = null; } return; }
   if (G.state !== 'play') { G.menuT = (G.menuT || 0) + dt; if (G.toast) { G.toast.t += dt; if (G.toast.t > 3.2) G.toast = null; } return; }
   const w = G.world;
   const paused = !!(G.modal || G.lastChance || G.boosterModal || G.paintFlash || G.paidModal || G.livesModal);
@@ -200,6 +458,7 @@ function introTarget(it) {
 function checkIntros() {
   if (CONFIG.noIntros || G.modal || G.world.status !== 'play') return;
   const w = G.world, h = w.hero;
+  const wd = worldOfLevel(G.level.id);
   for (const it of G.level.intros || []) {
     const key = it.el; if (G.firedIntros.has(key)) continue;
     if (G.save.seen[key]) { G.firedIntros.add(key); continue; }
@@ -208,11 +467,32 @@ function checkIntros() {
     else if (it.on === 'near') { const e = w.entities.find((x) => x.id === it.id); go = e && !e.done && Math.hypot(e.x - h.x, e.y - h.y) < (it.dist || 100); }
     else if (it.on === 'nearMat') { const c = w.nearestCell(it.mat, h.x, h.y); go = c && c.d < (it.dist || 40); }
     else if (it.on === 'event') go = G.seenEvents.has(it.name);
-    if (go) { G.firedIntros.add(key); G.save.seen[key] = true; persist(); openInfo(key, introTarget(it), true); return; }
+    if (go) {
+      G.firedIntros.add(key); G.save.seen[key] = true; persist();
+      let custom = null;
+      if (it.title || it.text) custom = { title: it.title || key, text: it.text || '' };
+      else if (it.bubble) custom = { title: it.bubble.name || key, text: it.bubble.what || '' };
+      else if (wd && wd.bubbles && wd.bubbles[key]) custom = { title: wd.bubbles[key].name || key, text: wd.bubbles[key].what || '' };
+      openInfo(key, introTarget(it), true, custom);
+      return;
+    }
+  }
+  for (const b of (Array.isArray(G.level.bubbles) ? G.level.bubbles : [])) {
+    const key = G.level.id + ':' + (b.id || b.title);
+    if (G.firedIntros.has(key)) continue;
+    if (G.save.seen[key]) { G.firedIntros.add(key); continue; }
+    const e = b.target ? w.entities.find((x) => x.id === b.target) : null;
+    const go = !b.trigger || b.trigger === 'start' || (b.trigger === 'near' && e && !e.done && Math.hypot(e.x - h.x, e.y - h.y) < (b.dist || 125));
+    if (go) {
+      G.firedIntros.add(key); G.save.seen[key] = true; persist();
+      const anchor = e ? { x: e.x, y: e.y } : { x: h.x, y: h.y };
+      openInfo(key, anchor, true, { title: b.title || '', text: b.text || '' });
+      return;
+    }
   }
 }
-function openInfo(id, anchor, isIntro) {
-  G.modal = { id, anchor, intro: !!isIntro, t: 0 }; G.pending = null; sfx.pop();
+function openInfo(id, anchor, isIntro, custom) {
+  G.modal = { id, anchor, intro: !!isIntro, custom: custom || null, t: 0 }; G.pending = null; sfx.pop();
 }
 
 // ---------- results ----------
@@ -224,7 +504,7 @@ function showResult() {
     const prev = G.save.levels[G.level.id] || {}; G.save.levels[G.level.id] = { done: true, stars: Math.max(stars, prev.stars || 0), best: Math.min(u, prev.best || 1e9) }; persist();
   }
   const gag = won && !G.level.winQuip && Math.random() < 0.2;
-  G.result = { won, stars, gag, quip: gag ? t('quips.cableGag') : won ? (G.level.winQuip ? t('quips.' + G.level.winQuip) : t('winQuips')) : t('fail.' + w.failCause), t: 0 };
+  G.result = { won, stars, gag, quip: gag ? t('quips.cableGag') : won ? (G.level.winQuip ? resolveQuipText(G.level.winQuip) : t('winQuips')) : t('fail.' + w.failCause), t: 0 };
 }
 
 // ---------- input ----------
@@ -278,7 +558,7 @@ function onDown(p, ev) {
     if (hit(U.lmClose, p)) { sfx.click(); G.livesModal = null; return; }
     return;
   }
-  if (G.state === 'title') { if (hit(U.mute, p)) return toggleMute(); if (hit(U.play, p) || p.y > 200) { sfx.click(); sfx.vox('title'); G.state = 'select'; G.menuT = 0; } return; }
+  if (G.state === 'title') { if (hit(U.mute, p)) return toggleMute(); if (hit(U.play, p) || p.y > 200) { sfx.click(); sfx.vox('title'); if (window.SYCAK_CUTSCENES && !window.SYCAK_CUTSCENES.hasSeen('intro_game')) { window.SYCAK_CUTSCENES.play('intro_game', { onDone: () => { G.state = 'select'; G.menuT = 0; } }); } else { G.state = 'select'; G.menuT = 0; } } return; }
   if (G.state === 'engine') { G.engine.onDown(p); return; }
   if (G.state === 'runner') { G.runner.onDown(p); return; }
   if (G.state === 'egg-shooter') { G.eggShooter.onDown(p); return; }
@@ -289,7 +569,20 @@ function onDown(p, ev) {
     if (U.pepaBtn && hit(U.pepaBtn, p)) { sfx.click(); G.state = 'pepa'; G.pepaCard.open('tuning'); return; }
     if (U.supportBtn && hit(U.supportBtn, p)) { sfx.click(); G.state = 'pepa'; G.pepaCard.open('boutique'); return; }
     if (U.livesBtn && hit(U.livesBtn, p)) { sfx.click(); G.livesModal = { t: 0 }; return; }
-    if (p.y >= 104) {
+    for (const tb of U.worldTabs || []) {
+      if (hit(tb.r, p)) { sfx.click(); G.selectedWorldIdx = tb.idx; G.mapScroll = 0; return; }
+    }
+    if (U.replayIntroBtn && hit(U.replayIntroBtn, p)) {
+      sfx.click();
+      if (window.SYCAK_CUTSCENES) window.SYCAK_CUTSCENES.play('intro_game', { force: true });
+      return;
+    }
+    if (U.feedbackBtn && hit(U.feedbackBtn, p)) {
+      sfx.click();
+      openFeedback('map-menu');
+      return;
+    }
+    if (p.y >= 146) {
       G.mapDrag = { y0: p.y, scroll0: G.mapScroll || 0, moved: false, p0: p };
     }
     return;
@@ -354,13 +647,17 @@ function onDown(p, ev) {
     if (hit(U.rRetry, p)) { sfx.click(); startLevel(G.level.id); }
     else if (hit(U.rNext, p)) {
       sfx.click();
-      const all = G.A.index.worlds.flatMap((w2) => w2.levels);
+      const all = allCampaignLevels();
       const cur = all.findIndex((l) => l.id === G.level.id);
       const nxt = cur >= 0 ? all[cur + 1] : null;
-      if (nxt && nxt.type === 'runner') { G.result = null; G.state = 'runner'; G.runner.openIntro(nxt.variant || 'garden'); }
-      else if (nxt && nxt.type === 'egg-shooter') { G.result = null; G.state = 'egg-shooter'; G.eggShooter.openIntro(); }
-      else if (nxt && !nxt.comingSoon && nxt.file) startLevel(nxt.id);
-      else { G.state = 'select'; G.toast = { text: t('ui.nextSoon'), t: 0 }; }
+      if (nxt && !nxt.comingSoon) {
+        G.result = null;
+        startAnyLevel(nxt.id);
+      } else {
+        G.result = null;
+        G.state = 'select';
+        openBoutiqueThanks();
+      }
     }
     else if (U.rSupport && hit(U.rSupport, p)) { sfx.click(); G.result = null; G.state = 'pepa'; G.pepaCard.open('boutique'); }
     else if (hit(U.rMenu, p)) { sfx.click(); G.state = 'select'; }
@@ -438,14 +735,22 @@ function onUp(p) {
     const drag = G.mapDrag; G.mapDrag = null;
     if (!drag.moved) {
       const U = G.ui;
-      if (U.engineBtn && hit(U.engineBtn, p)) { sfx.click(); G.state = 'engine'; G.engine.reset(true); return; }
+      if (U.nextWorldBtn && hit(U.nextWorldBtn, p)) {
+        sfx.click();
+        if (G.selectedWorldIdx < G.A.index.worlds.length - 1) {
+          G.selectedWorldIdx++;
+          G.mapScroll = 0;
+        } else {
+          openBoutiqueThanks();
+        }
+        return;
+      }
       for (const c of U.cards || []) {
         if (hit(c.r, p)) {
           sfx.click();
           if (c.soon) { G.toast = { text: t('ui.soonText'), t: 0 }; }
-          else if (c.runner) { G.state = 'runner'; G.runner.openIntro(c.runner); }
-          else if (c.eggShooter) { G.state = 'egg-shooter'; G.eggShooter.openIntro(); }
-          else startLevel(c.id);
+          else if (c.locked) { G.toast = { text: 'Nejdřív prokousej předchozí level! (Pro test: ?unlock=1)', t: 0 }; }
+          else startAnyLevel(c.id);
           return;
         }
       }
@@ -533,7 +838,7 @@ function drawTitle(dt) {
   }
   G.ui.mute = { x: W - 58, y: 14, w: 44, h: 44 }; roundBtn(ctx, G.ui.mute, 'sound', !G.save.muted);
 }
-const MAP_MAX_SCROLL = 330;
+const MAP_MAX_SCROLL = 390;
 const W1_ZIGZAG_NODES = [
   [158, 198], // L1 (vlevo - ladí i s testy)
   [364, 266], // L2 (prudce vpravo)
@@ -551,27 +856,35 @@ function drawSelect(dt) {
   const I = G.A.imgs, tt = G.menuT || 0;
   const scroll = G.mapScroll || 0;
   const lSt = syncLives(G.save);
+  const worlds = G.A.index.worlds || [];
+  const wIdx = Math.max(0, Math.min(worlds.length - 1, G.selectedWorldIdx || 0));
+  const world = worlds[wIdx] || worlds[0];
+  const tabMeta = WORLD_TABS[wIdx] || WORLD_TABS[0];
 
   if (I.bg_garden) ctx.drawImage(I.bg_garden, 0, 0, W, H);
-  ctx.fillStyle = 'rgba(8,3,14,0.62)'; ctx.fillRect(0, 0, W, H);
-  ctx.save(); ctx.globalAlpha = 0.8; ctx.drawImage(speckles(), 0, 0, 540, 960); ctx.restore();
+  // Subtle themed atmosphere tint per world
+  const bgTints = ['rgba(8,3,14,0.60)', 'rgba(10,16,28,0.72)', 'rgba(24,14,8,0.70)', 'rgba(20,10,16,0.72)', 'rgba(6,18,30,0.72)'];
+  ctx.fillStyle = bgTints[wIdx] || bgTints[0];
+  ctx.fillRect(0, 0, W, H);
+  ctx.save(); ctx.globalAlpha = 0.78; ctx.drawImage(speckles(), 0, 0, 540, 960); ctx.restore();
   menuParticles(dt);
 
-  const world = G.A.index.worlds[0];
+  const offsetY = 48;
   const pos = world.levels.map((l, i) => {
     const base = W1_ZIGZAG_NODES[i] || [i % 2 ? 360 : 170, 198 + i * 94];
-    return [base[0], base[1] - scroll];
+    return [base[0], base[1] + offsetY - scroll];
   });
-  const ebY = 1114 - scroll;
+  const ebY = 1114 + offsetY - scroll;
   const eb = { x: W / 2 - 216, y: ebY, w: 432, h: 86 };
 
-  // Scrollable organic underground map viewport (clipped cleanly under header)
+  // Scrollable organic underground map viewport (clipped cleanly under header + world tabs)
   ctx.save();
   ctx.beginPath();
-  ctx.rect(0, 102, W, H - 102);
+  ctx.rect(0, 146, W, H - 146);
   ctx.clip();
 
-  comicText(ctx, t('ui.world1'), W / 2, 132 - scroll, 29, NEON_Y, INK, { shadow: NEON_M, lw: 6.5 });
+  const wTitle = world.name || (world.nameKey ? t(world.nameKey) : ('SVĚT ' + (wIdx + 1)));
+  comicText(ctx, tabMeta.icon + ' ' + wTitle.toUpperCase(), W / 2, 178 - scroll, 26, tabMeta.accent, INK, { shadow: NEON_M, lw: 6 });
 
   // Organic winding burrow path (dug-out dirt tunnel + animated golden dotted trail)
   const trailPts = [...pos, [W / 2, eb.y + 8]];
@@ -596,66 +909,78 @@ function drawSelect(dt) {
   ctx.lineWidth = 10; ctx.strokeStyle = 'rgba(136,86,48,0.42)';
   strokePath();
   ctx.setLineDash([5, 11]); ctx.lineDashOffset = -tt * 28;
-  ctx.lineWidth = 3.8; ctx.strokeStyle = 'rgba(255,230,0,0.88)';
+  ctx.lineWidth = 3.8; ctx.strokeStyle = tabMeta.accent;
   strokePath();
   ctx.restore();
 
   G.ui.cards = []; G.ui.runnerBtn = null;
   world.levels.forEach((l, i) => {
-    const [x, y] = pos[i]; const soon = !!l.comingSoon; const sv = G.save.levels[l.id]; const is3d = l.type === 'runner'; const isEgg = l.type === 'egg-shooter'; const isSpecial = is3d || isEgg;
+    const [x, y] = pos[i];
+    const soon = !!l.comingSoon;
+    const unlocked = isLevelUnlocked(l.id);
+    const locked = !soon && !unlocked;
+    const sv = G.save.levels[l.id];
+    const is3d = l.type === 'runner';
+    const isEgg = l.type === 'egg-shooter';
+    const isEng = l.type === 'engine';
+    const spSpec = l.type ? SPECIAL_MAP[l.type] : null;
+    const isSpecial = is3d || isEgg || isEng || !!spSpec;
+    const globalNum = l.globalNum || l.globalIndex || (wIdx * 10 + i + 1);
+    const badge = l.badge || (is3d ? '3D' : isEgg ? 'VAJÍČKA' : isEng ? 'KABELY' : spSpec ? spSpec.badge : null);
+
     const r = { x: x - 48, y: y - 42, w: 96, h: 90 };
-    if (y > 60 && y < H + 60) G.ui.cards.push({ r, id: l.id, soon, runner: is3d ? (l.variant || 'garden') : null, eggShooter: isEgg });
+    if (y > 110 && y < H + 60) G.ui.cards.push({ r, id: l.id, soon, locked });
     if (is3d && !G.ui.runnerBtn) G.ui.runnerBtn = r;
 
     ctx.save();
     ctx.translate(x, y);
     ctx.scale(0.76, 0.76);
-    if (!soon) ctx.scale(1 + Math.sin(tt * 3 + i * 0.9) * 0.03, 1 + Math.sin(tt * 3 + i * 0.9) * 0.03);
+    if (!soon && !locked) ctx.scale(1 + Math.sin(tt * 3 + i * 0.9) * 0.03, 1 + Math.sin(tt * 3 + i * 0.9) * 0.03);
     ctx.fillStyle = 'rgba(0,0,0,0.52)'; ctx.beginPath(); ctx.arc(4, 7, 46, 0, 6.3); ctx.fill();
     const gg = ctx.createRadialGradient(-12, -14, 4, 0, 0, 48);
-    if (soon) { gg.addColorStop(0, '#5d5560'); gg.addColorStop(1, '#2a2430'); }
-    else if (is3d) { gg.addColorStop(0, l.variant === 'night' ? '#7fa8ff' : '#ff7be6'); gg.addColorStop(1, l.variant === 'night' ? '#1c2a7a' : '#a0107f'); }
+    if (soon || locked) { gg.addColorStop(0, '#5d5560'); gg.addColorStop(1, '#2a2430'); }
+    else if (is3d) { gg.addColorStop(0, '#ff7be6'); gg.addColorStop(1, '#a0107f'); }
     else if (isEgg) { gg.addColorStop(0, '#ffae42'); gg.addColorStop(1, '#c42034'); }
+    else if (isEng) { gg.addColorStop(0, '#72c2ff'); gg.addColorStop(1, '#1c4d8c'); }
+    else if (spSpec) { gg.addColorStop(0, spSpec.col0); gg.addColorStop(1, spSpec.col1); }
     else { gg.addColorStop(0, '#fff36b'); gg.addColorStop(1, '#e09a00'); }
     ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(0, 0, 46, 0, 6.3); ctx.fill();
     ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke();
-    if (!soon) {
-      ctx.shadowColor = isSpecial ? NEON_Y : NEON_M; ctx.shadowBlur = 16;
-      ctx.strokeStyle = isSpecial ? NEON_Y : NEON_M; ctx.lineWidth = 2.2;
+    if (!soon && !locked) {
+      ctx.shadowColor = isSpecial ? NEON_Y : tabMeta.accent; ctx.shadowBlur = 14;
+      ctx.strokeStyle = isSpecial ? NEON_Y : tabMeta.accent; ctx.lineWidth = 2.2;
       ctx.beginPath(); ctx.arc(0, 0, 51, 0, 6.3); ctx.stroke();
       ctx.shadowBlur = 0;
     }
-    comicText(ctx, String(i + 1), 0, 2, 48, soon ? '#9a919c' : '#fff', INK, { lw: 8 });
-    if (is3d) {
-      ctx.fillStyle = NEON_Y; rr(ctx, 20, -54, 50, 28, 8); ctx.fill();
+    comicText(ctx, locked ? '🔒' : String(globalNum), 0, 2, locked ? 34 : 44, (soon || locked) ? '#b8b0bc' : '#fff', INK, { lw: 7 });
+    if (badge) {
+      const bw = Math.max(54, badge.length * 11 + 18);
+      ctx.fillStyle = locked ? '#6e6573' : NEON_Y;
+      rr(ctx, 48 - bw * 0.65, -56, bw, 28, 8); ctx.fill();
       ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
-      comicText(ctx, '3D', 45, -39, 22, INK, NEON_Y, { lw: 2 });
-    } else if (isEgg) {
-      ctx.fillStyle = NEON_Y; rr(ctx, 6, -54, 84, 28, 8); ctx.fill();
-      ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
-      comicText(ctx, 'VAJÍČKA', 48, -39, 17, INK, NEON_Y, { lw: 2 });
+      comicText(ctx, badge, 48 - bw * 0.15, -41, 17, INK, NEON_Y, { lw: 2 });
     }
     ctx.restore();
 
-    if (!soon && !isSpecial) {
-      for (let k = 0; k < 3; k++) star(ctx, x - 18 + k * 18, y - 42, 7.2, sv && sv.stars > k);
+    if (!soon && !locked && sv && sv.done) {
+      for (let k = 0; k < 3; k++) star(ctx, x - 18 + k * 18, y - 42, 7.2, sv.stars > k);
     }
 
-    const nameTxt = t('levels.' + l.id + '.name');
+    const nameTxt = levelName(l);
     ctx.save();
-    ctx.font = '800 13.5px ' + FONT_B;
-    const nw = Math.min(186, ctx.measureText(nameTxt).width + 20);
-    ctx.fillStyle = 'rgba(14,8,12,0.82)';
+    ctx.font = '800 13px ' + FONT_B;
+    const nw = Math.min(200, ctx.measureText(nameTxt).width + 20);
+    ctx.fillStyle = 'rgba(14,8,12,0.84)';
     rr(ctx, x - nw / 2, y + 38, nw, 22, 8); ctx.fill();
     ctx.lineWidth = 1.4; ctx.strokeStyle = isSpecial ? 'rgba(255,230,0,0.65)' : 'rgba(255,255,255,0.22)'; ctx.stroke();
-    ctx.fillStyle = soon ? '#b9b0bb' : (isSpecial ? NEON_Y : '#fff7e6');
+    ctx.fillStyle = (soon || locked) ? '#b9b0bb' : (isSpecial ? NEON_Y : '#fff7e6');
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(nameTxt, x, y + 49);
     ctx.restore();
   });
 
-  // L11+ POD KAPOTOU card at the end of the winding trail
-  G.ui.engineBtn = eb.y < H + 40 && eb.y + eb.h > 100 ? eb : null;
+  // End-of-world card at the bottom of the winding trail
+  G.ui.nextWorldBtn = eb.y < H + 40 && eb.y + eb.h > 140 ? eb : null;
   ctx.save();
   ctx.translate(W / 2, eb.y + eb.h / 2); ctx.rotate(0.008);
   ctx.fillStyle = 'rgba(0,0,0,0.58)'; rr(ctx, -eb.w / 2 + 5, -eb.h / 2 + 7, eb.w, eb.h, 16); ctx.fill();
@@ -663,37 +988,60 @@ function drawSelect(dt) {
   eg.addColorStop(0, '#3a4a5e'); eg.addColorStop(0.55, '#253140'); eg.addColorStop(1, '#161d26');
   ctx.fillStyle = eg; rr(ctx, -eb.w / 2, -eb.h / 2, eb.w, eb.h, 16); ctx.fill();
   ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke();
-  ctx.strokeStyle = '#ff9d2b'; ctx.lineWidth = 2.2; rr(ctx, -eb.w / 2 + 5, -eb.h / 2 + 5, eb.w - 10, eb.h - 10, 12); ctx.stroke();
-  comicText(ctx, t('engine.menuTitle'), 0, -10, 26, '#ffd166', INK, { shadow: '#10141c', lw: 6.5 });
-  ctx.font = '800 13px ' + FONT_B; ctx.fillStyle = '#dbe7f5'; ctx.textAlign = 'center';
-  ctx.fillText(t('engine.menuSub'), 0, 22);
+  ctx.strokeStyle = tabMeta.accent; ctx.lineWidth = 2.2; rr(ctx, -eb.w / 2 + 5, -eb.h / 2 + 5, eb.w - 10, eb.h - 10, 12); ctx.stroke();
+  if (wIdx < worlds.length - 1) {
+    const nextTab = WORLD_TABS[wIdx + 1];
+    comicText(ctx, 'DALŠÍ SVĚT: ' + nextTab.icon + ' ' + nextTab.short.toUpperCase(), 0, -10, 25, '#ffd166', INK, { shadow: '#10141c', lw: 6 });
+    ctx.font = '800 13px ' + FONT_B; ctx.fillStyle = '#dbe7f5'; ctx.textAlign = 'center';
+    ctx.fillText('Levely L' + ((wIdx + 1) * 10 + 1) + ' až L' + ((wIdx + 2) * 10) + ' včetně dvou rychlovek!', 0, 22);
+  } else {
+    comicText(ctx, '★ VZKAZ OD SYČÁKA (50/50)', 0, -10, 24, NEON_Y, INK, { shadow: '#10141c', lw: 6 });
+    ctx.font = '800 13px ' + FONT_B; ctx.fillStyle = '#dbe7f5'; ctx.textAlign = 'center';
+    ctx.fillText('Ručně piplaná butikovka · nový levely už se pečou!', 0, 22);
+  }
   ctx.restore();
 
   ctx.restore(); // end scrollable map clip
 
-  if (scroll < MAP_MAX_SCROLL - 20) {
-    ctx.save();
-    const bgFade = ctx.createLinearGradient(0, H - 64, 0, H);
-    bgFade.addColorStop(0, 'rgba(8,3,14,0)');
-    bgFade.addColorStop(1, 'rgba(8,3,14,0.92)');
-    ctx.fillStyle = bgFade;
-    ctx.fillRect(0, H - 64, W, 64);
-    const bob = Math.sin(tt * 4) * 2.5;
-    ctx.fillStyle = 'rgba(18,10,16,0.92)';
-    rr(ctx, W / 2 - 102, H - 34 + bob, 204, 24, 12); ctx.fill();
-    ctx.lineWidth = 1.6; ctx.strokeStyle = 'rgba(255,230,0,0.75)'; ctx.stroke();
-    ctx.font = '800 11.5px ' + FONT_B; ctx.fillStyle = NEON_Y; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText('▼  POSUŇ DOLŮ PRO L9–L11+  ▼', W / 2, H - 22 + bob);
-    ctx.restore();
-  }
+  // Bottom bar: subtle scroll hint + utility buttons (Přehrát úvod + Názor)
+  ctx.save();
+  const bgFade = ctx.createLinearGradient(0, H - 72, 0, H);
+  bgFade.addColorStop(0, 'rgba(8,3,14,0)');
+  bgFade.addColorStop(1, 'rgba(8,3,14,0.94)');
+  ctx.fillStyle = bgFade;
+  ctx.fillRect(0, H - 72, W, 72);
 
-  // Pinned top header backdrop
-  const hg = ctx.createLinearGradient(0, 0, 0, 108);
-  hg.addColorStop(0, 'rgba(10,5,14,0.96)');
-  hg.addColorStop(0.84, 'rgba(10,5,14,0.88)');
+  const introR = { x: 14, y: H - 46, w: 148, h: 34 };
+  G.ui.replayIntroBtn = introR;
+  ctx.fillStyle = 'rgba(24,14,30,0.92)'; rr(ctx, introR.x, introR.y, introR.w, introR.h, 11); ctx.fill();
+  ctx.lineWidth = 1.8; ctx.strokeStyle = 'rgba(255,230,0,0.7)'; ctx.stroke();
+  ctx.font = '800 12.5px ' + FONT_B; ctx.fillStyle = '#fff5d6'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('▶ Přehrát úvod', introR.x + introR.w / 2, introR.y + introR.h / 2);
+
+  const fbR = { x: W - 146, y: H - 46, w: 132, h: 34 };
+  G.ui.feedbackBtn = fbR;
+  ctx.fillStyle = 'rgba(38,14,34,0.92)'; rr(ctx, fbR.x, fbR.y, fbR.w, fbR.h, 11); ctx.fill();
+  ctx.lineWidth = 1.8; ctx.strokeStyle = NEON_M; ctx.stroke();
+  ctx.fillStyle = '#ffd9f5';
+  ctx.fillText('💬 Napsat názor', fbR.x + fbR.w / 2, fbR.y + fbR.h / 2);
+
+  if (scroll < MAP_MAX_SCROLL - 20) {
+    const bob = Math.sin(tt * 4) * 2;
+    ctx.fillStyle = 'rgba(18,10,16,0.92)';
+    rr(ctx, W / 2 - 86, H - 44 + bob, 172, 30, 12); ctx.fill();
+    ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(255,230,0,0.7)'; ctx.stroke();
+    ctx.font = '800 11.5px ' + FONT_B; ctx.fillStyle = NEON_Y;
+    ctx.fillText('▼ POSUŇ DOLŮ ▼', W / 2, H - 29 + bob);
+  }
+  ctx.restore();
+
+  // Pinned top header backdrop (covers header + 5-world switcher)
+  const hg = ctx.createLinearGradient(0, 0, 0, 152);
+  hg.addColorStop(0, 'rgba(10,5,14,0.98)');
+  hg.addColorStop(0.88, 'rgba(10,5,14,0.92)');
   hg.addColorStop(1, 'rgba(10,5,14,0)');
   ctx.fillStyle = hg;
-  ctx.fillRect(0, 0, W, 108);
+  ctx.fillRect(0, 0, W, 152);
 
   // Row 1: MŮJ SYČÁK + ♥ PODPOŘ NÁS
   const pb = { x: 68, y: 14, w: 196, h: 44 };
@@ -747,6 +1095,30 @@ function drawSelect(dt) {
   }
   comicText(ctx, livesLabel, lb.x + lb.w / 2, lb.y + 16, 14.5, livesCol, INK, { lw: 3.2 });
   ctx.restore();
+
+  // Row 3: 5-world switcher strip (1 Zahrada .. 5 Čerpadlo)
+  G.ui.worldTabs = [];
+  const tabCount = Math.min(WORLD_TABS.length, worlds.length);
+  const gap = 6;
+  const tabW = Math.floor((W - 28 - (tabCount - 1) * gap) / tabCount);
+  for (let i = 0; i < tabCount; i++) {
+    const tm = WORLD_TABS[i];
+    const tx = 14 + i * (tabW + gap), ty = 102, th = 36;
+    const active = i === wIdx;
+    const r = { x: tx, y: ty, w: tabW, h: th };
+    G.ui.worldTabs.push({ idx: i, r });
+    ctx.save();
+    ctx.fillStyle = active ? tm.bg : 'rgba(20,14,24,0.88)';
+    rr(ctx, tx, ty, tabW, th, 10); ctx.fill();
+    ctx.lineWidth = active ? 2.6 : 1.5;
+    ctx.strokeStyle = active ? tm.accent : 'rgba(255,255,255,0.22)';
+    ctx.stroke();
+    ctx.font = (active ? '900' : '700') + ' 11.5px ' + FONT_B;
+    ctx.fillStyle = active ? tm.accent : '#cfc4d6';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(tm.num + ' ' + tm.short, tx + tabW / 2, ty + th / 2 + 1);
+    ctx.restore();
+  }
 
   G.ui.back = { x: 14, y: 14, w: 44, h: 44 }; roundBtn(ctx, G.ui.back, 'back');
   G.ui.mute = { x: W - 58, y: 14, w: 44, h: 44 }; roundBtn(ctx, G.ui.mute, 'sound', !G.save.muted);
@@ -881,8 +1253,8 @@ function drawBanner() {
   const b = G.banner; if (!b) return; const a = Math.min(1, b.t * 3, (3.2 - b.t) * 2); if (a <= 0) return;
   ctx.save(); ctx.globalAlpha = a; const y = 190 - (1 - Math.min(1, b.t * 3)) * 30;
   comicText(ctx, t('ui.level') + ' ' + G.level.world + '-' + G.level.index, W / 2, y - 46, 24, NEON_M, INK, { lw: 5 });
-  comicText(ctx, t('levels.' + G.level.id + '.name'), W / 2, y, 50, NEON_Y, INK, { shadow: NEON_M, lw: 10 });
-  ctx.font = 'italic 700 16px ' + FONT_B; ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.shadowColor = '#000'; ctx.shadowBlur = 6; ctx.fillText(t('levels.' + G.level.id + '.story'), W / 2, y + 40);
+  comicText(ctx, levelName(G.level), W / 2, y, 44, NEON_Y, INK, { shadow: NEON_M, lw: 9 });
+  ctx.font = 'italic 700 16px ' + FONT_B; ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.shadowColor = '#000'; ctx.shadowBlur = 6; ctx.fillText(levelStory(G.level), W / 2, y + 40);
   ctx.restore();
 }
 function drawQuip() {
@@ -948,8 +1320,13 @@ function drawQuip() {
   lines.forEach((l, i) => { const yy = by + 14 + i * 23 + 11; ctx.save(); ctx.translate(px, yy); ctx.rotate((i % 2 ? 1 : -1) * 0.008); ctx.fillText(l, 0, 0); ctx.restore(); });
   ctx.restore();
 }
-function infoSpec(id, intro) {
-  const L = (k) => t('ui.labels.' + k); const v = (k) => { const s = t('el.' + id + '.' + k); return s === 'el.' + id + '.' + k ? '' : s; };
+function infoSpec(id, intro, custom) {
+  const L = (k) => t('ui.labels.' + k);
+  if (custom && (custom.title || custom.text)) {
+    return { tag: intro ? t('ui.newIntro') : t('ui.info'), tagColor: intro ? NEON_M : '#2b8cff', title: custom.title || id,
+      rows: [{ label: L('what'), text: custom.text || '' }] };
+  }
+  const v = (k) => { const s = t('el.' + id + '.' + k); return s === 'el.' + id + '.' + k ? '' : s; };
   return { tag: intro ? t('ui.newIntro') : t('ui.info'), tagColor: intro ? NEON_M : '#2b8cff', title: v('name') || id,
     rows: [{ label: L('what'), text: v('what') }, { label: L('use'), text: v('use') }, { label: L('behaves'), text: v('behaves') }, { label: L('combo'), text: v('combo') }] };
 }
@@ -959,7 +1336,7 @@ function drawModal(dt) {
   // highlight ring around the subject
   ctx.save(); ctx.strokeStyle = NEON_Y; ctx.lineWidth = 3; ctx.shadowColor = NEON_Y; ctx.shadowBlur = 12; ctx.setLineDash([6, 6]); ctx.lineDashOffset = -m.t * 30;
   ctx.beginPath(); ctx.arc(m.anchor.x, m.anchor.y, 30 + Math.sin(m.t * 6) * 3, 0, 6.3); ctx.stroke(); ctx.restore();
-  const spec = infoSpec(m.id, m.intro); spec.anchor = m.anchor;
+  const spec = infoSpec(m.id, m.intro, m.custom); spec.anchor = m.anchor;
   const sc = Math.min(1, 0.6 + m.t * 4);
   ctx.save(); ctx.translate(m.anchor.x * (1 - sc), m.anchor.y * (1 - sc)); ctx.scale(sc, sc);
   if (m.intro) spec.button = t('ui.ok'); else spec.footer = t('ui.tapClose');

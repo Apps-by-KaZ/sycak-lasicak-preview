@@ -1,9 +1,9 @@
 // Special Bonus Level: "Rychlá zdrhačka" (Garden Sprint) — AAA Comic-Book Garden Chase!
-import { W, H, HUD_H } from './const.js?v=20261222b';
-import { t } from './i18n.js?v=20261222b';
-import { FONT_T, FONT_B, INK, PAPER, NEON_Y, NEON_M, rr, wrap, hit, comicText, button, roundBtn, grimeRR } from './ui.js?v=20261222b';
-import { syncLives, spendLife, formatCountdown, openStripeCheckout } from './stripe.js?v=20261222b';
-import { Garden3DRenderer } from './runner3d.js?v=20261222b';
+import { W, H, HUD_H } from './const.js?v=20261223a';
+import { t } from './i18n.js?v=20261223a';
+import { FONT_T, FONT_B, INK, PAPER, NEON_Y, NEON_M, rr, wrap, hit, comicText, button, roundBtn, grimeRR } from './ui.js?v=20261223a';
+import { syncLives, spendLife, formatCountdown, openStripeCheckout } from './stripe.js?v=20261223a';
+import { Garden3DRenderer } from './runner3d.js?v=20261223a';
 
 const HORIZON = 248;
 const START_SPEED = 0.19; // Calm, inviting start with huge room to accelerate!

@@ -1,7 +1,7 @@
 // Celostránková karta "Můj Syčák" · šatník, dílna na zuby, špajz, trofeje & hlášky a 100% bezreklamní butik
-import { W, H } from './const.js?v=20261222b';
-import { FONT_T, FONT_B, INK, PAPER, NEON_Y, rr, wrap, hit, comicText, button, roundBtn, grimeRR } from './ui.js?v=20261222b';
-import { syncLives, formatCountdown, openStripeCheckout } from './stripe.js?v=20261222b';
+import { W, H } from './const.js?v=20261223a';
+import { FONT_T, FONT_B, INK, PAPER, NEON_Y, rr, wrap, hit, comicText, button, roundBtn, grimeRR } from './ui.js?v=20261223a';
+import { syncLives, formatCountdown, openStripeCheckout } from './stripe.js?v=20261223a';
 
 const BOUTIQUE_SKU_MAP = {
   sup_1: 'support_coffee',

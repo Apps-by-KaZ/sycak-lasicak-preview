@@ -128,10 +128,10 @@
    "hardness": 2.8,
    "cost": 2,
    "texture": "tex_stone",
-   "tint": "rgba(105,115,130,0.5)",
-   "ink": "#05080c",
-   "info": "hot_pipe",
-   "lift": "rgb(40,50,60)"
+   "tint": "rgba(68,185,245,0.62)",
+   "ink": "#041a2b",
+   "info": "cold_pipe",
+   "lift": "rgb(40,120,175)"
   },
   {
    "id": "bedrock",
